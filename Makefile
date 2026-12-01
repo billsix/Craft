@@ -87,8 +87,14 @@ run: image ## Run the installed craft client (X11 + Wayland passthrough)
 .PHONY: shell-exec
 # shell-exec depends on image (NOT format) so a batch run does not reformat the
 # source as a side effect -- a runner must not mutate the tree.
-shell-exec: image ## Run a script/command in the container env (no TTY): make shell-exec SCRIPT=path | CMD='...'
+# First line of a target that runs in the image and must not build it: say what to run
+# when the image is absent.
+REQUIRE_IMAGE = @$(CONTAINER_CMD) image exists $(CONTAINER_NAME) || \
+	{ echo "no '$(CONTAINER_NAME)' image: run 'make image' first"; exit 2; }
+
+shell-exec: ## Run a script/command in the container env (no TTY): make shell-exec SCRIPT=path | CMD='...'
 	@[ -n "$(SCRIPT)$(CMD)" ] || { echo 'usage: make shell-exec SCRIPT=<mounted path> | CMD="..."'; exit 2; }
+	$(REQUIRE_IMAGE)
 	$(CONTAINER_CMD) run --rm $(PODMAN_RUN_FLAGS) \
 		$(SHELL_RUN_FLAGS) \
 		$(CONTAINER_NAME) \
