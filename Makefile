@@ -93,7 +93,7 @@ REQUIRE_IMAGE = @$(CONTAINER_CMD) image exists $(CONTAINER_NAME) || \
 	{ echo "no '$(CONTAINER_NAME)' image: run 'make image' first"; exit 2; }
 
 shell-exec: ## Run a script/command in the container env (no TTY): make shell-exec SCRIPT=path | CMD='...'
-	@[ -n "$(SCRIPT)$(CMD)" ] || { echo 'usage: make shell-exec SCRIPT=<mounted path> | CMD="..."'; exit 2; }
+	$(if $(strip $(SCRIPT)$(CMD)),,$(error usage: make shell-exec SCRIPT=<mounted path> | CMD="..."))
 	$(REQUIRE_IMAGE)
 	$(CONTAINER_CMD) run --rm $(PODMAN_RUN_FLAGS) \
 		$(SHELL_RUN_FLAGS) \
