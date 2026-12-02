@@ -107,6 +107,7 @@ format: image ## Format first-party C/C++ with clang-format in the container (re
 		$(FILES_TO_MOUNT) \
 		$(CONTAINER_NAME) \
 		/usr/local/bin/format.sh
+	$(MAKE) format-markdown
 
 .PHONY: lint
 lint: build ## Advisory static analysis (clang-tidy bug checks + cppcheck); never fatal
@@ -240,3 +241,9 @@ sanitize: ## [host] build+run the src/-scoped ASan & UBSan(trap) smoke harness v
 .PHONY: help
 help:
 	@grep --extended-regexp '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
+
+.PHONY: format-markdown
+format-markdown: image ## Rewrap the repo's Markdown to 88 columns (mdformat in the image; .mdformat.toml)
+	$(CONTAINER_CMD) run $(PODMAN_RUN_FLAGS) --rm --entrypoint /bin/bash \
+		-v $(CURDIR):/markdown:z -w /markdown $(CONTAINER_NAME) \
+		entrypoint/format-markdown.sh
