@@ -1,10 +1,15 @@
 # Port Craft's own source to C23
 
 **Status:** blocked
+
 **Priority:** 6
+
 **Difficulty:** 4
+
 **Started:** 2026-08-27 (William Emerison Six <billsix@gmail.com>)
+
 **Blocked on:** maintainer answers the Open questions below (scope + intent + compiler support).
+
 **Recheck:** the Open questions below are answered (maintainer-gated; `/recheck-blocked` surfaces it).
 
 > **Superseded 2026-10-17 by `modernize-c-like-gltron.md`** — the C23 pin is now **Phase 4** of that

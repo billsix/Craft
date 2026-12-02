@@ -1,11 +1,16 @@
 # Dockerfile for the Craft server
 
 **Status:** blocked
+
 **Priority:** 7
+
 **Difficulty:** 3
+
 **Started:** 2026-08-27 (William Emerison Six <billsix@gmail.com>)
+
 **Blocked on:** (1) `revive-python-server.md` — the server must run under Py3 before it can be
 containerized; (2) maintainer answers the Open questions below.
+
 **Recheck:** `revive-python-server.md` is done AND the Open questions below are answered
 (maintainer-gated; `/recheck-blocked` surfaces it).
 

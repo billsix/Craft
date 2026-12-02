@@ -5,9 +5,13 @@ safely-verifiable identifiers (gate-checked), documented the pervasive upstream 
 convention rather than renaming it, and left `main.c`'s bulk `p/q` rename for a separate
 game-runnable pass — spun out to `tasks/rename-main-c-chunk-coords.md`. Durable vocabulary
 harvested to `tasks/reference/coordinate-and-chunk-vocabulary.md`.
+
 **Priority:** 7
+
 **Difficulty:** 4
+
 **Started:** 2026-08-27 (William Emerison Six <billsix@gmail.com>)
+
 **Progress:** 2026-09-02 (Claude Opus 4.8, on the maintainer's granted discretion)
 
 ## Goal

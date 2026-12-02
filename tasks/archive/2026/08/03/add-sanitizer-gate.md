@@ -1,11 +1,17 @@
 # Add an ASan + UBSan(trap) build gate to Craft
 
 **Status:** complete
+
 **Priority:** 5
+
 **Difficulty:** 7
+
 **Created:** 2026-06-16
+
 **Implemented:** 2026-08-03
+
 **Completed:** 2026-08-03
+
 **Decision (step 5, Bill 2026-08-03):** leave `make sanitize` **on-demand** — NOT
 wired into CI/automated build. Craft has no CI or container template yet, so the
 human/CI-invokable `make sanitize` target is the intended interface for now.

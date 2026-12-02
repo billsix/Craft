@@ -1,11 +1,16 @@
 # Graphics backends: Vulkan / Metal / D3D (investigate + implement)
 
 **Status:** blocked
+
 **Priority:** 7
+
 **Difficulty:** 6
+
 **Started:** 2026-08-27 (William Emerison Six <billsix@gmail.com>)
+
 **Blocked on:** maintainer answers the Open question below (confirm the shape: one shared reference doc +
 per-backend tasks, and whether to migrate the `TODO.md` roadmaps in).
+
 **Recheck:** the Open question below is answered (maintainer-gated; `/recheck-blocked` surfaces it).
 
 ## Goal

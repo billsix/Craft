@@ -1,10 +1,15 @@
 # Const-correctness sweep of Craft's own source
 
 **Status:** blocked
+
 **Priority:** 6
+
 **Difficulty:** 3
+
 **Started:** 2026-08-27 (William Emerison Six <billsix@gmail.com>)
+
 **Blocked on:** maintainer answers the Open question below (clang-tidy-driven sweep acceptable? scope).
+
 **Recheck:** the Open question below is answered (maintainer-gated; `/recheck-blocked` surfaces it).
 
 > **Superseded 2026-10-17 by `modernize-c-like-gltron.md`** — the `const` pass (including the new

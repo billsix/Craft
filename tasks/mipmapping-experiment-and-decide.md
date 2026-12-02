@@ -1,8 +1,11 @@
 # Mipmapping: try variants headless, compare screenshots, decide interactively
 
 **Status:** proposed — needs go-ahead (interactive — needs the maintainer present for visual feedback).
+
 **Priority:** 4
+
 **Difficulty:** 4
+
 **Started:** 2026-08-27 (William Emerison Six <billsix@gmail.com>)
 
 ## Goal

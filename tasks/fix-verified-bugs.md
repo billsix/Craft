@@ -2,7 +2,9 @@
 
 **Status:** A1–A3 done (2026-09-02, Claude Opus 4.8, granted discretion); B4–B7 still open (need
 maintainer decisions — Q1–Q5). Created 2026-08-27 (William Emerison Six <billsix@gmail.com>).
+
 **Priority:** 5
+
 **Difficulty:** 3
 
 ## Goal

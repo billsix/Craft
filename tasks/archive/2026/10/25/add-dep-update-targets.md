@@ -7,7 +7,9 @@ helper was then generalized into the canonical `runClaudeInContainer tasks/refer
 (pattern + per-dep recipes: `runClaudeInContainer tasks/reference/vendoring-third-party-source-deps.md`).
 On the next real bump of a big-clone dep (imgui/glfw/curl/gl3w) the maintainer reviews its diff — not
 blocking. Archived to `tasks/archive/2026/10/25/`.
+
 **Priority:** 6 **Difficulty:** 5
+
 **Created:** 2026-10-24 (William Emerison Six <billsix@gmail.com>). Requested: automate getting/updating
 the vendored third-party deps (imgui, sqlite, and the rest of `deps/`), using the env-var-driven
 update-target pattern from hanoi's C++ subproject (`make update-imgui IMGUI_REF=…`).

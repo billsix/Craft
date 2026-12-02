@@ -1,7 +1,9 @@
 # Hoist the per-chunk VAO to init time (remove per-frame VAO churn)
 
 **Status:** proposed — needs go-ahead. Created 2026-08-27 (William Emerison Six <billsix@gmail.com>).
+
 **Priority:** 4
+
 **Difficulty:** 2
 
 ## Goal

@@ -1,7 +1,9 @@
 # Optional AZDO renderer: multi-draw-indirect over a shared chunk arena
 
 **Status:** proposed — needs go-ahead. Created 2026-08-27 (William Emerison Six <billsix@gmail.com>).
+
 **Priority:** 6
+
 **Difficulty:** 7
 
 ## Goal

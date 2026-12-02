@@ -1,8 +1,11 @@
 # Rename main.c's `p`/`q` chunk coordinates to meaningful names
 
 **Status:** proposed — needs go-ahead (best done with the game runnable to verify)
+
 **Priority:** 8
+
 **Difficulty:** 5
+
 **Created:** 2026-09-02 (William Emerison Six <billsix@gmail.com>) — spun out of the completed
 `tasks/archive/2026/09/02/rename-generic-variables.md` (the deferred item).
 

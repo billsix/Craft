@@ -1,10 +1,15 @@
 # Revive the Python server (Py2→Py3), especially in a container
 
 **Status:** blocked
+
 **Priority:** 6
+
 **Difficulty:** 4
+
 **Started:** 2026-08-27 (William Emerison Six <billsix@gmail.com>)
+
 **Blocked on:** maintainer answers the Open question below (multiplayer auth in scope, or local-only?).
+
 **Recheck:** the Open question below is answered (maintainer-gated; `/recheck-blocked` surfaces it).
 
 ## Goal

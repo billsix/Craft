@@ -1,13 +1,18 @@
 # Modernize Craft's C like the gltron sweep (cold-start)
 
 **Status:** proposed — needs go-ahead
+
 **Priority:** 6
+
 **Difficulty:** 6
+
 **Created:** 2026-10-17 (William Emerison Six <billsix@gmail.com>)
+
 **Supersedes / consolidates:** the now-archived `port-to-c23.md` and `const-correctness-sweep.md`
 (both the piecemeal precursors of this — folded in here as Phases 4 and 3, archived 2026-10-17 to
 `tasks/archive/2026/10/17/`). Complements `fix-verified-bugs.md` (its remaining B4–B7 defects) and the
 existing archived sanitizer gate.
+
 **Depends on:** `add-container-template.md` — **SATISFIED 2026-10-17** (archived); the Meson build +
 Fedora/Podman container now exist, so Phase 1 can wire the warning gate into `meson.build` and build
 in-container.

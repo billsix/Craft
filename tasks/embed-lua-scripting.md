@@ -1,7 +1,9 @@
 # Embed Lua for in-game scripting
 
 **Status:** proposed — needs go-ahead. Created 2026-08-27 (William Emerison Six <billsix@gmail.com>).
+
 **Priority:** 5
+
 **Difficulty:** 6
 
 ## Goal

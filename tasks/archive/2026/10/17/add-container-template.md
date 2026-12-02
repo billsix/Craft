@@ -3,7 +3,9 @@
 **Status:** DONE 2026-10-17 — archived. Meson Linux build + Fedora/Podman container + Emacs/clangd
 all shipped. The one listed sub-step NOT done — retiring CMake — was split into `tasks/archive/2026/10/17/retire-cmake.md`
 because it turns on dropping Windows/macOS (the Meson build is Linux-only); CMake stays for now.
+
 **Priority:** 5
+
 **Difficulty:** 7 (was 5; the CMake→Meson port raised it)
 
 ## Outcome (2026-10-17)

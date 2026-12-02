@@ -1,10 +1,15 @@
 # Suggest fun shader / graphical enhancements
 
 **Status:** blocked
+
 **Priority:** 7
+
 **Difficulty:** 2
+
 **Started:** 2026-08-27 (William Emerison Six <billsix@gmail.com>)
+
 **Blocked on:** maintainer answers the Open questions below (research-only vs implement; GL-version target).
+
 **Recheck:** the Open questions below are answered (maintainer-gated; `/recheck-blocked` surfaces it).
 
 ## Goal

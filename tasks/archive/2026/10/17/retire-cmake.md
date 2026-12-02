@@ -6,8 +6,11 @@ build for Windows/macOS alongside the Linux-only Meson dev build. **No teardown.
 decision record + the ready analysis; **revive this doc** (move it back to `tasks/`) only if Craft goes
 Linux-only or someone needs Win/Mac off CMake — the option 2/3 analysis and teardown checklist below
 are ready to use then.
+
 **Priority:** 9 (parked/decided)
+
 **Difficulty:** 6 (the teardown is easy; a cross-platform Meson build is the hard part)
+
 **Revisit when:** Craft decides to drop Windows/macOS support, OR a cross-platform Meson build is
 wanted (option 2 below) — then this becomes actionable.
 
