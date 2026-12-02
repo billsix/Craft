@@ -3,11 +3,11 @@
 **Reference document.** What Craft's pervasive single-letter variable names mean —
 `p`/`q`/`x`/`y`/`z`/`w`/`dx`/`dy`/`dz` and friends. Decoded from the source + math
 2026-09-02 (Claude Opus 4.8, on the maintainer's discretion) in response to the
-maintainer's note: *"there are a lot of variables with single-letter names that I
-have no idea what they are, I think they had to do with chunks."* These names are a
+maintainer's note: *"there are a lot of variables with single-letter names that I have
+no idea what they are, I think they had to do with chunks."* These names are a
 **preserved upstream (Fogleman Craft) convention** used across nearly every file, so
-they were mostly documented rather than renamed — this doc is that documentation.
-The rename work-log (what was renamed vs left, and why) is in
+they were mostly documented rather than renamed — this doc is that documentation. The
+rename work-log (what was renamed vs left, and why) is in
 `tasks/rename-generic-variables.md`; the subsystem overview is in
 `tasks/reference/architecture-overview.md`.
 
@@ -20,7 +20,7 @@ have world coordinates `(x, y, z)`.
 ## The vocabulary
 
 | Name | Meaning | Evidence |
-|------|---------|----------|
+| -- | -- | -- |
 | **`p`** | Chunk column index along world **X**. | `p = chunked(x) = floor(round(x)/CHUNK_SIZE)` (`main.c` `chunked`); world X `= p*CHUNK_SIZE + …`. |
 | **`q`** | Chunk column index along world **Z**. | Symmetric to `p`: world Z `= q*CHUNK_SIZE + …`. |
 | **`x, y, z`** | Block/**world** coordinates; **`y` is up**. | Absolute world coords everywhere (`map_get`, `builder_block`, `hit_test`, world gen). |
@@ -32,24 +32,27 @@ have world coordinates `(x, y, z)`.
 | **`ex, ey, ez / ew`** | A stored entry's **recovered world coordinate** (`entry.local + map->origin`) and its type. | `ex = entry->e.x + map->origin_x`. |
 | **`face`** *(db/sign)* | Which of a block's **6 faces** a sign is attached to. | `db_insert_sign(…, face, text)`; the `sign` table. |
 | **`key`** *(db)* | A per-chunk **change counter** used to sync with the server. | `db_get_key`/`db_set_key`, the `key` table. |
-| **`n, e, f, s, u, v`** *(`main.c`)* | **Not chunk vocabulary** — ordinary conventional locals, per site: `n` = a count/length, `e` = a `Sign*`/`RingEntry` pointer, `u` = the Unicode codepoint in `on_char`, `du/dv`/`uvs` = texture-coord deltas in `cube.c`. |
+| **`n, e, f, s, u, v`** *(`main.c`)* | **Not chunk vocabulary** — ordinary conventional locals, per site: `n` = a count/length, `e` = a `Sign*`/`RingEntry` pointer, `u` = the Unicode codepoint in `on_char`, `du/dv`/`uvs` = texture-coord deltas in `cube.c`. |  |
 
 ## Why most of these were documented, not renamed
 
-- **`x, y, z`** — universal Cartesian convention; pervasive. Documented (`y` up), not renamed.
-- **`w`** — block type, pervasive across `map`/`db`/`world`/`item`/`Block`, and it mirrors the
-  `w` **column** in the sqlite schema. Renaming everywhere would be huge and would diverge
-  from the schema. Documented (incl. the `light_fill` light-level exception).
-- **`db.c` params `p/q/x/y/z/w/face/key`** — kept, because they mirror the sqlite **column** names
-  the values bind to; a `chunk_x`-bound-to-column-`p` mismatch would read as *less* clear.
-- **`main.c` `p/q`** (Chunk/WorkerItem fields + ~hundreds of locals) — bulk rename **deferred**:
-  pervasive upstream convention, `main.c` has no headless test (compiler-only), high blast radius.
-  Documented in-file (struct-field comments + a vocabulary block above `chunked()`); a full rename,
-  if wanted, is best done with the game runnable to verify (see `tasks/rename-generic-variables.md`
-  "Next steps").
+- **`x, y, z`** — universal Cartesian convention; pervasive. Documented (`y` up), not
+  renamed.
+- **`w`** — block type, pervasive across `map`/`db`/`world`/`item`/`Block`, and it
+  mirrors the `w` **column** in the sqlite schema. Renaming everywhere would be huge and
+  would diverge from the schema. Documented (incl. the `light_fill` light-level
+  exception).
+- **`db.c` params `p/q/x/y/z/w/face/key`** — kept, because they mirror the sqlite
+  **column** names the values bind to; a `chunk_x`-bound-to-column-`p` mismatch would
+  read as *less* clear.
+- **`main.c` `p/q`** (Chunk/WorkerItem fields + ~hundreds of locals) — bulk rename
+  **deferred**: pervasive upstream convention, `main.c` has no headless test
+  (compiler-only), high blast radius. Documented in-file (struct-field comments + a
+  vocabulary block above `chunked()`); a full rename, if wanted, is best done with the
+  game runnable to verify (see `tasks/rename-generic-variables.md` "Next steps").
 
 ## Correction found while decoding
 
-`main.h`'s `Block` struct comment claimed `x/y/z/w` were *homogeneous coordinates* ("divide x/y/z
-by w"). That is **wrong** — `w` is the block type, and the builder primitives never divide by it.
-The comment was corrected in the same pass.
+`main.h`'s `Block` struct comment claimed `x/y/z/w` were *homogeneous coordinates*
+("divide x/y/z by w"). That is **wrong** — `w` is the block type, and the builder
+primitives never divide by it. The comment was corrected in the same pass.
