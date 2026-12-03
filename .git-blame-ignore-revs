@@ -6,3 +6,6 @@ fb490fffeb0881302f4c00feef05cccfde24b5b8
 
 # Markdown: rewrap to 88 columns with mdformat
 28369e25ccb6270483840834d2e65ba739fbf2e0
+
+# Reformat src/ with the one-argument-per-line clang-format (2026-12-03)
+925eafd4cf1048c7bba17975f0c3b06149d40a1a

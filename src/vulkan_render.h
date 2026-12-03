@@ -23,7 +23,9 @@
 #ifndef _vulkan_render_h_
 #define _vulkan_render_h_
 
-void vulkan_viewport(uint32_t x_min, uint32_t y_min, uint32_t x_width,
+void vulkan_viewport(uint32_t x_min,
+                     uint32_t y_min,
+                     uint32_t x_width,
                      uint32_t y_width);
 
 void vulkan_clear_depth_buffer();
@@ -32,7 +34,9 @@ void vulkan_clear_color_buffer();
 void vulkan_enable_scissor_test();
 void vulkan_disable_scissor_test();
 
-void vulkan_scissor(uint32_t x_min, uint32_t y_min, uint32_t x_width,
+void vulkan_scissor(uint32_t x_min,
+                    uint32_t y_min,
+                    uint32_t x_width,
                     uint32_t y_height);
 
 uint32_t vulkan_gen_buffer(size_t size, const float* const data);
@@ -50,7 +54,8 @@ void vulkan_initiliaze_textures();
 
 void vulkan_setup_render_chunks(
     const float* const matrix,
-    const PositionAndOrientation* const positionAndOrientation, float light);
+    const PositionAndOrientation* const positionAndOrientation,
+    float light);
 
 void vulkan_render_chunk(const Chunk* const chunk);
 
@@ -60,7 +65,10 @@ void vulkan_setup_render_signs(const float* const matrix);
 
 void vulkan_render_signs(const Chunk* const chunk);
 
-void vulkan_render_sign(const float* const matrix, int x, int y, int z,
+void vulkan_render_sign(const float* const matrix,
+                        int x,
+                        int y,
+                        int z,
                         int face);
 
 void vulkan_setup_render_players(
@@ -75,8 +83,12 @@ void vulkan_draw_lines(uint32_t buffer, int components, int count);
 
 void vulkan_render_wireframe(const float* const matrix, int hx, int hy, int hz);
 
-void vulkan_render_text(const float* const matrix, int justify, float x,
-                        float y, float n, const char* const text);
+void vulkan_render_text(const float* const matrix,
+                        int justify,
+                        float x,
+                        float y,
+                        float n,
+                        const char* const text);
 
 void vulkan_render_item(const float* const matrix);
 

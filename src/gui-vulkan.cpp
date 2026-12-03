@@ -126,9 +126,8 @@ void SetupVulkan(const char** extensions, uint32_t extensions_count) {
     free(extensions_ext);
 
     // Get the function pointer (required for any extensions)
-    auto vkCreateDebugReportCallbackEXT =
-        (PFN_vkCreateDebugReportCallbackEXT)vkGetInstanceProcAddr(
-            g_Instance, "vkCreateDebugReportCallbackEXT");
+    auto vkCreateDebugReportCallbackEXT = (PFN_vkCreateDebugReportCallbackEXT)
+        vkGetInstanceProcAddr(g_Instance, "vkCreateDebugReportCallbackEXT");
     IM_ASSERT(vkCreateDebugReportCallbackEXT != NULL);
 
     // Setup the debug report callback
@@ -140,8 +139,10 @@ void SetupVulkan(const char** extensions, uint32_t extensions_count) {
                             VK_DEBUG_REPORT_PERFORMANCE_WARNING_BIT_EXT;
     debug_report_ci.pfnCallback = debug_report;
     debug_report_ci.pUserData = NULL;
-    err = vkCreateDebugReportCallbackEXT(g_Instance, &debug_report_ci,
-                                         g_Allocator, &g_DebugReport);
+    err = vkCreateDebugReportCallbackEXT(g_Instance,
+                                         &debug_report_ci,
+                                         g_Allocator,
+                                         &g_DebugReport);
     check_vk_result(err);
 #else
     // Create Vulkan Instance without any debug feature
@@ -230,7 +231,9 @@ void SetupVulkan(const char** extensions, uint32_t extensions_count) {
     pool_info.maxSets = 1000 * IM_ARRAYSIZE(pool_sizes);
     pool_info.poolSizeCount = (uint32_t)IM_ARRAYSIZE(pool_sizes);
     pool_info.pPoolSizes = pool_sizes;
-    err = vkCreateDescriptorPool(g_Device, &pool_info, g_Allocator,
+    err = vkCreateDescriptorPool(g_Device,
+                                 &pool_info,
+                                 g_Allocator,
                                  &g_DescriptorPool);
     check_vk_result(err);
   }
@@ -238,27 +241,34 @@ void SetupVulkan(const char** extensions, uint32_t extensions_count) {
 
 // All the ImGui_ImplVulkanH_XXX structures/functions are optional helpers used
 // by the demo. Your real engine/app may not use them.
-void SetupVulkanWindow(ImGui_ImplVulkanH_Window* wd, VkSurfaceKHR surface,
-                       int width, int height) {
+void SetupVulkanWindow(ImGui_ImplVulkanH_Window* wd,
+                       VkSurfaceKHR surface,
+                       int width,
+                       int height) {
   wd->Surface = surface;
 
   // Check for WSI support
   VkBool32 res;
-  vkGetPhysicalDeviceSurfaceSupportKHR(g_PhysicalDevice, g_QueueFamily,
-                                       wd->Surface, &res);
+  vkGetPhysicalDeviceSurfaceSupportKHR(g_PhysicalDevice,
+                                       g_QueueFamily,
+                                       wd->Surface,
+                                       &res);
   if (res != VK_TRUE) {
     fprintf(stderr, "Error no WSI support on physical device 0\n");
     exit(-1);
   }
 
   // Select Surface Format
-  const VkFormat requestSurfaceImageFormat[] = {
-      VK_FORMAT_B8G8R8A8_UNORM, VK_FORMAT_R8G8B8A8_UNORM,
-      VK_FORMAT_B8G8R8_UNORM, VK_FORMAT_R8G8B8_UNORM};
+  const VkFormat requestSurfaceImageFormat[] = {VK_FORMAT_B8G8R8A8_UNORM,
+                                                VK_FORMAT_R8G8B8A8_UNORM,
+                                                VK_FORMAT_B8G8R8_UNORM,
+                                                VK_FORMAT_R8G8B8_UNORM};
   const VkColorSpaceKHR requestSurfaceColorSpace =
       VK_COLORSPACE_SRGB_NONLINEAR_KHR;
   wd->SurfaceFormat = ImGui_ImplVulkanH_SelectSurfaceFormat(
-      g_PhysicalDevice, wd->Surface, requestSurfaceImageFormat,
+      g_PhysicalDevice,
+      wd->Surface,
+      requestSurfaceImageFormat,
       (size_t)IM_ARRAYSIZE(requestSurfaceImageFormat),
       requestSurfaceColorSpace);
 
@@ -270,16 +280,24 @@ void SetupVulkanWindow(ImGui_ImplVulkanH_Window* wd, VkSurfaceKHR surface,
 #else
   VkPresentModeKHR present_modes[] = {VK_PRESENT_MODE_FIFO_KHR};
 #endif
-  wd->PresentMode = ImGui_ImplVulkanH_SelectPresentMode(
-      g_PhysicalDevice, wd->Surface, &present_modes[0],
-      IM_ARRAYSIZE(present_modes));
+  wd->PresentMode =
+      ImGui_ImplVulkanH_SelectPresentMode(g_PhysicalDevice,
+                                          wd->Surface,
+                                          &present_modes[0],
+                                          IM_ARRAYSIZE(present_modes));
   // printf("[vulkan] Selected PresentMode = %d\n", wd->PresentMode);
 
   // Create SwapChain, RenderPass, Framebuffer, etc.
   IM_ASSERT(g_MinImageCount >= 2);
-  ImGui_ImplVulkanH_CreateOrResizeWindow(g_Instance, g_PhysicalDevice, g_Device,
-                                         wd, g_QueueFamily, g_Allocator, width,
-                                         height, g_MinImageCount);
+  ImGui_ImplVulkanH_CreateOrResizeWindow(g_Instance,
+                                         g_PhysicalDevice,
+                                         g_Device,
+                                         wd,
+                                         g_QueueFamily,
+                                         g_Allocator,
+                                         width,
+                                         height,
+                                         g_MinImageCount);
 }
 
 static void CleanupVulkan() {
@@ -287,9 +305,8 @@ static void CleanupVulkan() {
 
 #ifdef IMGUI_VULKAN_DEBUG_REPORT
   // Remove the debug report callback
-  auto vkDestroyDebugReportCallbackEXT =
-      (PFN_vkDestroyDebugReportCallbackEXT)vkGetInstanceProcAddr(
-          g_Instance, "vkDestroyDebugReportCallbackEXT");
+  auto vkDestroyDebugReportCallbackEXT = (PFN_vkDestroyDebugReportCallbackEXT)
+      vkGetInstanceProcAddr(g_Instance, "vkDestroyDebugReportCallbackEXT");
   vkDestroyDebugReportCallbackEXT(g_Instance, g_DebugReport, g_Allocator);
 #endif  // IMGUI_VULKAN_DEBUG_REPORT
 
@@ -298,7 +315,9 @@ static void CleanupVulkan() {
 }
 
 static void CleanupVulkanWindow() {
-  ImGui_ImplVulkanH_DestroyWindow(g_Instance, g_Device, &g_MainWindowData,
+  ImGui_ImplVulkanH_DestroyWindow(g_Instance,
+                                  g_Device,
+                                  &g_MainWindowData,
                                   g_Allocator);
 }
 
@@ -309,8 +328,11 @@ static void FrameRender(ImGui_ImplVulkanH_Window* wd, ImDrawData* draw_data) {
       wd->FrameSemaphores[wd->SemaphoreIndex].ImageAcquiredSemaphore;
   VkSemaphore render_complete_semaphore =
       wd->FrameSemaphores[wd->SemaphoreIndex].RenderCompleteSemaphore;
-  err = vkAcquireNextImageKHR(g_Device, wd->Swapchain, UINT64_MAX,
-                              image_acquired_semaphore, VK_NULL_HANDLE,
+  err = vkAcquireNextImageKHR(g_Device,
+                              wd->Swapchain,
+                              UINT64_MAX,
+                              image_acquired_semaphore,
+                              VK_NULL_HANDLE,
                               &wd->FrameIndex);
   if (err == VK_ERROR_OUT_OF_DATE_KHR) {
     g_SwapChainRebuild = true;
@@ -321,7 +343,10 @@ static void FrameRender(ImGui_ImplVulkanH_Window* wd, ImDrawData* draw_data) {
   ImGui_ImplVulkanH_Frame* fd = &wd->Frames[wd->FrameIndex];
   {
     err = vkWaitForFences(
-        g_Device, 1, &fd->Fence, VK_TRUE,
+        g_Device,
+        1,
+        &fd->Fence,
+        VK_TRUE,
         UINT64_MAX);  // wait indefinitely instead of periodically checking
     check_vk_result(err);
 
@@ -505,9 +530,15 @@ void gui_create_frame() {
     glfwGetFramebufferSize(g->window, &width, &height);
     if (width > 0 && height > 0) {
       ImGui_ImplVulkan_SetMinImageCount(g_MinImageCount);
-      ImGui_ImplVulkanH_CreateOrResizeWindow(
-          g_Instance, g_PhysicalDevice, g_Device, &g_MainWindowData,
-          g_QueueFamily, g_Allocator, width, height, g_MinImageCount);
+      ImGui_ImplVulkanH_CreateOrResizeWindow(g_Instance,
+                                             g_PhysicalDevice,
+                                             g_Device,
+                                             &g_MainWindowData,
+                                             g_QueueFamily,
+                                             g_Allocator,
+                                             width,
+                                             height,
+                                             g_MinImageCount);
       g_MainWindowData.FrameIndex = 0;
       g_SwapChainRebuild = false;
     }

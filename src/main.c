@@ -157,14 +157,20 @@ Player* find_player(int id) {
   return 0;
 }
 
-void update_player(Player* player, float x, float y, float z, float rx,
-                   float ry, int interpolate) {
+void update_player(Player* player,
+                   float x,
+                   float y,
+                   float z,
+                   float rx,
+                   float ry,
+                   int interpolate) {
   if (interpolate) {
     PositionAndOrientation* const positionAndOrientation1 =
         &player->positionAndOrientation1;
     PositionAndOrientation* const positionAndOrientation2 =
         &player->positionAndOrientation2;
-    memcpy(positionAndOrientation1, positionAndOrientation2,
+    memcpy(positionAndOrientation1,
+           positionAndOrientation2,
            sizeof(PositionAndOrientation));
     positionAndOrientation2->x = x;
     positionAndOrientation2->y = y;
@@ -189,10 +195,11 @@ void update_player(Player* player, float x, float y, float z, float rx,
 #ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
     gl_del_buffer(player->buffer);
 #endif
-    player->buffer =
-        gen_player_buffer(positionAndOrientation->x, positionAndOrientation->y,
-                          positionAndOrientation->z, positionAndOrientation->rx,
-                          positionAndOrientation->ry);
+    player->buffer = gen_player_buffer(positionAndOrientation->x,
+                                       positionAndOrientation->y,
+                                       positionAndOrientation->z,
+                                       positionAndOrientation->rx,
+                                       positionAndOrientation->ry);
   }
 }
 
@@ -228,8 +235,11 @@ Player* player_crosshair(const Player* player) {
                                               &other_player
                                                    ->positionAndOrientation;
       float vx, vy, vz;
-      get_sight_vector(positionAndOrientation1->rx, positionAndOrientation1->ry,
-                       &vx, &vy, &vz);
+      get_sight_vector(positionAndOrientation1->rx,
+                       positionAndOrientation1->ry,
+                       &vx,
+                       &vy,
+                       &vz);
       vx *= player_other_player_distance;
       vy *= player_other_player_distance;
       vz *= player_other_player_distance;
@@ -271,10 +281,14 @@ int chunk_distance(const Chunk* const chunk, int p, int q) {
 int chunk_visible(const float planes[6][4], int p, int q, int miny, int maxy) {
   const int x = p * CHUNK_SIZE - 1, z = q * CHUNK_SIZE - 1, d = CHUNK_SIZE + 1,
             n = g->ortho ? 4 : 6;
-  float points[8][3] = {{x + 0, miny, z + 0}, {x + d, miny, z + 0},
-                        {x + 0, miny, z + d}, {x + d, miny, z + d},
-                        {x + 0, maxy, z + 0}, {x + d, maxy, z + 0},
-                        {x + 0, maxy, z + d}, {x + d, maxy, z + d}};
+  float points[8][3] = {{x + 0, miny, z + 0},
+                        {x + d, miny, z + 0},
+                        {x + 0, miny, z + d},
+                        {x + d, miny, z + d},
+                        {x + 0, maxy, z + 0},
+                        {x + d, maxy, z + 0},
+                        {x + 0, maxy, z + d},
+                        {x + d, maxy, z + d}};
   for (int i = 0; i < n; i++) {
     int in = 0, out = 0;
     for (int j = 0; j < 8; j++) {
@@ -318,8 +332,17 @@ int highest_block(float x, float z) {
   return result;
 }
 
-int _hit_test(const Map* const map, float max_distance, int previous, float x,
-              float y, float z, float vx, float vy, float vz, int* hx, int* hy,
+int _hit_test(const Map* const map,
+              float max_distance,
+              int previous,
+              float x,
+              float y,
+              float z,
+              float vx,
+              float vy,
+              float vz,
+              int* hx,
+              int* hy,
               int* hz) {
   const int m = 32;
   int px = 0, py = 0, pz = 0;
@@ -350,8 +373,15 @@ int _hit_test(const Map* const map, float max_distance, int previous, float x,
   return 0;
 }
 
-int hit_test(int previous, float x, float y, float z, float rx, float ry,
-             int* bx, int* by, int* bz) {
+int hit_test(int previous,
+             float x,
+             float y,
+             float z,
+             float rx,
+             float ry,
+             int* bx,
+             int* by,
+             int* bz) {
   int result = 0;
   const int p = chunked(x), q = chunked(z);
   float vx, vy, vz, best = 0;
@@ -382,18 +412,33 @@ int hit_test(int previous, float x, float y, float z, float rx, float ry,
   return result;
 }
 
-int hit_test_face(const Player* const player, int* x, int* y, int* z,
+int hit_test_face(const Player* const player,
+                  int* x,
+                  int* y,
+                  int* z,
                   int* face) {
   const PositionAndOrientation* const positionAndOrientation =
       &player->positionAndOrientation;
-  int w = hit_test(0, positionAndOrientation->x, positionAndOrientation->y,
-                   positionAndOrientation->z, positionAndOrientation->rx,
-                   positionAndOrientation->ry, x, y, z);
+  int w = hit_test(0,
+                   positionAndOrientation->x,
+                   positionAndOrientation->y,
+                   positionAndOrientation->z,
+                   positionAndOrientation->rx,
+                   positionAndOrientation->ry,
+                   x,
+                   y,
+                   z);
   if (is_obstacle(w)) {
     int hx, hy, hz;
-    hit_test(1, positionAndOrientation->x, positionAndOrientation->y,
-             positionAndOrientation->z, positionAndOrientation->rx,
-             positionAndOrientation->ry, &hx, &hy, &hz);
+    hit_test(1,
+             positionAndOrientation->x,
+             positionAndOrientation->y,
+             positionAndOrientation->z,
+             positionAndOrientation->rx,
+             positionAndOrientation->ry,
+             &hx,
+             &hy,
+             &hz);
     const int dx = hx - *x, dy = hy - *y, dz = hz - *z;
     if (dx == -1 && dy == 0 && dz == 0) {
       *face = 0;
@@ -427,8 +472,13 @@ int hit_test_face(const Player* const player, int* x, int* y, int* z,
   return 0;
 }
 
-int player_intersects_block(int height, float x, float y, float z, int hx,
-                            int hy, int hz) {
+int player_intersects_block(int height,
+                            float x,
+                            float y,
+                            float z,
+                            int hx,
+                            int hy,
+                            int hz) {
   const int nx = roundf(x), ny = roundf(y), nz = roundf(z);
   for (int i = 0; i < height; i++) {
     if (nx == hx && ny - i == hy && nz == hz) {
@@ -438,7 +488,11 @@ int player_intersects_block(int height, float x, float y, float z, int hx,
   return 0;
 }
 
-int _gen_sign_buffer(float* data, float x, float y, float z, int face,
+int _gen_sign_buffer(float* data,
+                     float x,
+                     float y,
+                     float z,
+                     int face,
                      const char* text) {
   static const int glyph_dx[8] = {0, 0, -1, 1, 1, 0, -1, 0},
                    glyph_dz[8] = {1, -1, 0, 0, 0, -1, 0, 1},
@@ -545,8 +599,13 @@ void dirty_chunk(Chunk* const chunk) {
  * and decremented (w--) before recursing into the 6 neighbours, so light fades
  * with distance and the fill stops when it reaches 0 or hits an opaque cell.
  */
-void light_fill(const char* const opaque, char* light, int x, int y, int z,
-                int w, int force) {
+void light_fill(const char* const opaque,
+                char* light,
+                int x,
+                int y,
+                int z,
+                int w,
+                int force) {
   if (x + w < XZ_LO || z + w < XZ_LO) {
     return;
   }
@@ -795,11 +854,30 @@ void compute_chunk(WorkerItem* item) {
         }
       }
       float rotation = simplex2(ex, ez, 4, 0.5, 2) * 360;
-      make_plant(data + offset, min_ambient_occlusion, max_light, ex, ey, ez,
-                 0.5, ew, rotation);
+      make_plant(data + offset,
+                 min_ambient_occlusion,
+                 max_light,
+                 ex,
+                 ey,
+                 ez,
+                 0.5,
+                 ew,
+                 rotation);
     } else {
-      make_cube(data + offset, ambient_occlusion, light, f1, f2, f3, f4, f5, f6,
-                ex, ey, ez, 0.5, ew);
+      make_cube(data + offset,
+                ambient_occlusion,
+                light,
+                f1,
+                f2,
+                f3,
+                f4,
+                f5,
+                f6,
+                ex,
+                ey,
+                ez,
+                0.5,
+                ew);
     }
     offset += (is_plant(ew) ? 4 : total) * 60;
   }
@@ -944,7 +1022,8 @@ void delete_chunks() {
   const PositionAndOrientation* const positionAndOrientation3 =
       &(g->players + g->observe2)->positionAndOrientation;
   const PositionAndOrientation* const positionsAndOrientations[3] = {
-      positionAndOrientation1, positionAndOrientation2,
+      positionAndOrientation1,
+      positionAndOrientation2,
       positionAndOrientation3};
   for (int i = 0; i < count; i++) {
     Chunk* const chunk = g->chunks + i;
@@ -1055,10 +1134,17 @@ void ensure_chunks_worker(const Player* player, Worker* worker) {
   const PositionAndOrientation* const positionAndOrientation =
       &player->positionAndOrientation;
   float matrix[16];
-  set_matrix_3d(matrix, g->width, g->height, positionAndOrientation->x,
-                positionAndOrientation->y, positionAndOrientation->z,
-                positionAndOrientation->rx, positionAndOrientation->ry, g->fov,
-                g->ortho, g->render_radius);
+  set_matrix_3d(matrix,
+                g->width,
+                g->height,
+                positionAndOrientation->x,
+                positionAndOrientation->y,
+                positionAndOrientation->z,
+                positionAndOrientation->rx,
+                positionAndOrientation->ry,
+                g->fov,
+                g->ortho,
+                g->render_radius);
   float planes[6][4];
   frustum_planes(planes, g->render_radius, matrix);
   const int p = chunked(positionAndOrientation->x);
@@ -1210,7 +1296,13 @@ void unset_sign_face(int x, int y, int z, int face) {
   }
 }
 
-void _set_sign(int p, int q, int x, int y, int z, int face, const char* text,
+void _set_sign(int p,
+               int q,
+               int x,
+               int y,
+               int z,
+               int face,
+               const char* text,
                int dirty) {
   if (strlen(text) == 0) {
     unset_sign_face(x, y, z, face);
@@ -1361,10 +1453,17 @@ int render_chunks(const Player* player) {
     }
   }
   float matrix[16];
-  set_matrix_3d(matrix, g->width, g->height, positionAndOrientation->x,
-                positionAndOrientation->y, positionAndOrientation->z,
-                positionAndOrientation->rx, positionAndOrientation->ry, g->fov,
-                g->ortho, g->render_radius);
+  set_matrix_3d(matrix,
+                g->width,
+                g->height,
+                positionAndOrientation->x,
+                positionAndOrientation->y,
+                positionAndOrientation->z,
+                positionAndOrientation->rx,
+                positionAndOrientation->ry,
+                g->fov,
+                g->ortho,
+                g->render_radius);
   float planes[6][4];
   frustum_planes(planes, g->render_radius, matrix);
 
@@ -1412,10 +1511,17 @@ void render_signs(const Player* player) {
   int p = chunked(positionAndOrientation->x);
   int q = chunked(positionAndOrientation->z);
   float matrix[16];
-  set_matrix_3d(matrix, g->width, g->height, positionAndOrientation->x,
-                positionAndOrientation->y, positionAndOrientation->z,
-                positionAndOrientation->rx, positionAndOrientation->ry, g->fov,
-                g->ortho, g->render_radius);
+  set_matrix_3d(matrix,
+                g->width,
+                g->height,
+                positionAndOrientation->x,
+                positionAndOrientation->y,
+                positionAndOrientation->z,
+                positionAndOrientation->rx,
+                positionAndOrientation->ry,
+                g->fov,
+                g->ortho,
+                g->render_radius);
   float planes[6][4];
   frustum_planes(planes, g->render_radius, matrix);
 
@@ -1448,10 +1554,17 @@ void render_sign(const Player* player) {
   const PositionAndOrientation* const positionAndOrientation =
       &player->positionAndOrientation;
   float matrix[16];
-  set_matrix_3d(matrix, g->width, g->height, positionAndOrientation->x,
-                positionAndOrientation->y, positionAndOrientation->z,
-                positionAndOrientation->rx, positionAndOrientation->ry, g->fov,
-                g->ortho, g->render_radius);
+  set_matrix_3d(matrix,
+                g->width,
+                g->height,
+                positionAndOrientation->x,
+                positionAndOrientation->y,
+                positionAndOrientation->z,
+                positionAndOrientation->rx,
+                positionAndOrientation->ry,
+                g->fov,
+                g->ortho,
+                g->render_radius);
 
 #ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
   gl_render_sign(matrix, x, y, z, face);
@@ -1462,10 +1575,17 @@ void render_players(const Player* player) {
   const PositionAndOrientation* const positionAndOrientation =
       &player->positionAndOrientation;
   float matrix[16];
-  set_matrix_3d(matrix, g->width, g->height, positionAndOrientation->x,
-                positionAndOrientation->y, positionAndOrientation->z,
-                positionAndOrientation->rx, positionAndOrientation->ry, g->fov,
-                g->ortho, g->render_radius);
+  set_matrix_3d(matrix,
+                g->width,
+                g->height,
+                positionAndOrientation->x,
+                positionAndOrientation->y,
+                positionAndOrientation->z,
+                positionAndOrientation->rx,
+                positionAndOrientation->ry,
+                g->fov,
+                g->ortho,
+                g->render_radius);
 
 #ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
   gl_setup_render_players(matrix, positionAndOrientation);
@@ -1489,9 +1609,17 @@ void render_sky(const Player* player, GLuint buffer) {
   const PositionAndOrientation* const positionAndOrientation =
       &player->positionAndOrientation;
   float matrix[16];
-  set_matrix_3d(matrix, g->width, g->height, 0, 0, 0,
-                positionAndOrientation->rx, positionAndOrientation->ry, g->fov,
-                0, g->render_radius);
+  set_matrix_3d(matrix,
+                g->width,
+                g->height,
+                0,
+                0,
+                0,
+                positionAndOrientation->rx,
+                positionAndOrientation->ry,
+                g->fov,
+                0,
+                g->render_radius);
 
 #ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
   gl_render_sky(buffer, matrix);
@@ -1508,14 +1636,27 @@ void render_wireframe(const Player* player) {
   const PositionAndOrientation* const positionAndOrientation =
       &player->positionAndOrientation;
   float matrix[16];
-  set_matrix_3d(matrix, g->width, g->height, positionAndOrientation->x,
-                positionAndOrientation->y, positionAndOrientation->z,
-                positionAndOrientation->rx, positionAndOrientation->ry, g->fov,
-                g->ortho, g->render_radius);
+  set_matrix_3d(matrix,
+                g->width,
+                g->height,
+                positionAndOrientation->x,
+                positionAndOrientation->y,
+                positionAndOrientation->z,
+                positionAndOrientation->rx,
+                positionAndOrientation->ry,
+                g->fov,
+                g->ortho,
+                g->render_radius);
   int hx, hy, hz;
-  int hw = hit_test(0, positionAndOrientation->x, positionAndOrientation->y,
-                    positionAndOrientation->z, positionAndOrientation->rx,
-                    positionAndOrientation->ry, &hx, &hy, &hz);
+  int hw = hit_test(0,
+                    positionAndOrientation->x,
+                    positionAndOrientation->y,
+                    positionAndOrientation->z,
+                    positionAndOrientation->rx,
+                    positionAndOrientation->ry,
+                    &hx,
+                    &hy,
+                    &hz);
   if (is_obstacle(hw)) {
 #ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
     gl_render_wireframe(matrix, hx, hy, hz);
@@ -1641,10 +1782,14 @@ void cube(const Block* b1, const Block* b2, int fill) {
 }
 
 void sphere(const Block* center, int radius, int fill, int fx, int fy, int fz) {
-  static const float offsets[8][3] = {{-0.5, -0.5, -0.5}, {-0.5, -0.5, 0.5},
-                                      {-0.5, 0.5, -0.5},  {-0.5, 0.5, 0.5},
-                                      {0.5, -0.5, -0.5},  {0.5, -0.5, 0.5},
-                                      {0.5, 0.5, -0.5},   {0.5, 0.5, 0.5}};
+  static const float offsets[8][3] = {{-0.5, -0.5, -0.5},
+                                      {-0.5, -0.5, 0.5},
+                                      {-0.5, 0.5, -0.5},
+                                      {-0.5, 0.5, 0.5},
+                                      {0.5, -0.5, -0.5},
+                                      {0.5, -0.5, 0.5},
+                                      {0.5, 0.5, -0.5},
+                                      {0.5, 0.5, 0.5}};
   int cx = center->x, cy = center->y, cz = center->z, w = center->w;
   for (int x = cx - radius; x <= cx + radius; x++) {
     if (fx && x != cx) {
@@ -1761,7 +1906,10 @@ void parse_command(const char* buffer, int forward) {
     g->mode = MODE_ONLINE;
     strncpy(g->server_addr, server_addr, MAX_ADDR_LENGTH);
     g->server_port = server_port;
-    snprintf(g->db_path, MAX_PATH_LENGTH, "cache.%s.%d.db", g->server_addr,
+    snprintf(g->db_path,
+             MAX_PATH_LENGTH,
+             "cache.%s.%d.db",
+             g->server_addr,
              g->server_port);
   } else if (sscanf(buffer, "/offline %128s", filename) == 1) {
     g->mode_changed = 1;
@@ -1822,9 +1970,15 @@ void on_light() {
   const PositionAndOrientation* const positionAndOrientation =
       &g->players->positionAndOrientation;
   int hx, hy, hz;
-  int hw = hit_test(0, positionAndOrientation->x, positionAndOrientation->y,
-                    positionAndOrientation->z, positionAndOrientation->rx,
-                    positionAndOrientation->ry, &hx, &hy, &hz);
+  int hw = hit_test(0,
+                    positionAndOrientation->x,
+                    positionAndOrientation->y,
+                    positionAndOrientation->z,
+                    positionAndOrientation->rx,
+                    positionAndOrientation->ry,
+                    &hx,
+                    &hy,
+                    &hz);
   if (hy > 0 && hy < 256 && is_destructable(hw)) {
     toggle_light(hx, hy, hz);
   }
@@ -1834,9 +1988,15 @@ void on_left_click() {
   const PositionAndOrientation* const positionAndOrientation =
       &g->players->positionAndOrientation;
   int hx, hy, hz;
-  int hw = hit_test(0, positionAndOrientation->x, positionAndOrientation->y,
-                    positionAndOrientation->z, positionAndOrientation->rx,
-                    positionAndOrientation->ry, &hx, &hy, &hz);
+  int hw = hit_test(0,
+                    positionAndOrientation->x,
+                    positionAndOrientation->y,
+                    positionAndOrientation->z,
+                    positionAndOrientation->rx,
+                    positionAndOrientation->ry,
+                    &hx,
+                    &hy,
+                    &hz);
   if (hy > 0 && hy < 256 && is_destructable(hw)) {
     set_block(hx, hy, hz, 0);
     record_block(hx, hy, hz, 0);
@@ -1850,13 +2010,23 @@ void on_right_click() {
   const PositionAndOrientation* const positionAndOrientation =
       &g->players->positionAndOrientation;
   int hx, hy, hz;
-  int hw = hit_test(1, positionAndOrientation->x, positionAndOrientation->y,
-                    positionAndOrientation->z, positionAndOrientation->rx,
-                    positionAndOrientation->ry, &hx, &hy, &hz);
+  int hw = hit_test(1,
+                    positionAndOrientation->x,
+                    positionAndOrientation->y,
+                    positionAndOrientation->z,
+                    positionAndOrientation->rx,
+                    positionAndOrientation->ry,
+                    &hx,
+                    &hy,
+                    &hz);
   if (hy > 0 && hy < 256 && is_obstacle(hw)) {
-    if (!player_intersects_block(2, positionAndOrientation->x,
+    if (!player_intersects_block(2,
+                                 positionAndOrientation->x,
                                  positionAndOrientation->y,
-                                 positionAndOrientation->z, hx, hy, hz)) {
+                                 positionAndOrientation->z,
+                                 hx,
+                                 hy,
+                                 hz)) {
       set_block(hx, hy, hz, items[g->item_index]);
       record_block(hx, hy, hz, items[g->item_index]);
     }
@@ -1867,10 +2037,15 @@ void on_middle_click() {
   const PositionAndOrientation* const positionAndOrientation =
       &g->players->positionAndOrientation;
   int hx, hy, hz;
-  const int hw =
-      hit_test(0, positionAndOrientation->x, positionAndOrientation->y,
-               positionAndOrientation->z, positionAndOrientation->rx,
-               positionAndOrientation->ry, &hx, &hy, &hz);
+  const int hw = hit_test(0,
+                          positionAndOrientation->x,
+                          positionAndOrientation->y,
+                          positionAndOrientation->z,
+                          positionAndOrientation->rx,
+                          positionAndOrientation->ry,
+                          &hx,
+                          &hy,
+                          &hz);
   for (int i = 0; i < item_count; i++) {
     if (items[i] == hw) {
       g->item_index = i;
@@ -1940,7 +2115,8 @@ void on_key(GLFWwindow* window, int key, int scancode, int action, int mods) {
     const char* buffer = glfwGetClipboardString(window);
     if (g->typing) {
       g->suppress_char = 1;
-      strncat(g->typing_buffer, buffer,
+      strncat(g->typing_buffer,
+              buffer,
               MAX_TEXT_LENGTH - strlen(g->typing_buffer) - 1);
     } else {
       parse_command(buffer, 0);
@@ -2281,9 +2457,13 @@ void parse_buffer(char* buffer) {
     if (sscanf(line, "B,%d,%d,%d,%d,%d,%d", &bp, &bq, &bx, &by, &bz, &bw) ==
         6) {
       _set_block(bp, bq, bx, by, bz, bw, 0);
-      if (player_intersects_block(2, positionAndOrientation->x,
+      if (player_intersects_block(2,
+                                  positionAndOrientation->x,
                                   positionAndOrientation->y,
-                                  positionAndOrientation->z, bx, by, bz)) {
+                                  positionAndOrientation->z,
+                                  bx,
+                                  by,
+                                  bz)) {
         positionAndOrientation->y = highest_block(positionAndOrientation->x,
                                                   positionAndOrientation->z) +
                                     2;
@@ -2352,7 +2532,9 @@ void parse_buffer(char* buffer) {
         strncpy(player->name, name, MAX_NAME_LENGTH);
       }
     }
-    snprintf(format, sizeof(format), "S,%%d,%%d,%%d,%%d,%%d,%%d,%%%d[^\n]",
+    snprintf(format,
+             sizeof(format),
+             "S,%%d,%%d,%%d,%%d,%%d,%%d,%%%d[^\n]",
              MAX_SIGN_LENGTH - 1);
     int face;
     char text[MAX_SIGN_LENGTH] = {0};
@@ -2395,8 +2577,11 @@ int initialize_craft(int argc, char** argv) {
   {
 #ifdef ENABLE_VULKAN_RENDERER
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    g->window = glfwCreateWindow(1280, 720, "Dear ImGui GLFW+Vulkan example",
-                                 NULL, NULL);
+    g->window = glfwCreateWindow(1280,
+                                 720,
+                                 "Dear ImGui GLFW+Vulkan example",
+                                 NULL,
+                                 NULL);
 
     // Setup Vulkan
     if (!glfwVulkanSupported()) {
@@ -2457,7 +2642,10 @@ int initialize_craft(int argc, char** argv) {
       g->mode = MODE_ONLINE;
       strncpy(g->server_addr, argv[1], MAX_ADDR_LENGTH);
       g->server_port = argc == 3 ? atoi(argv[2]) : DEFAULT_PORT;
-      snprintf(g->db_path, MAX_PATH_LENGTH, "cache.%s.%d.db", g->server_addr,
+      snprintf(g->db_path,
+               MAX_PATH_LENGTH,
+               "cache.%s.%d.db",
+               g->server_addr,
                g->server_port);
     } else {
       g->mode = MODE_OFFLINE;
@@ -2534,10 +2722,11 @@ int main(int argc, char** argv) {
     g->player_count = 1;
 
     // LOAD STATE FROM DATABASE //
-    int loaded =
-        db_load_state(&positionAndOrientation->x, &positionAndOrientation->y,
-                      &positionAndOrientation->z, &positionAndOrientation->rx,
-                      &positionAndOrientation->ry);
+    int loaded = db_load_state(&positionAndOrientation->x,
+                               &positionAndOrientation->y,
+                               &positionAndOrientation->z,
+                               &positionAndOrientation->rx,
+                               &positionAndOrientation->ry);
     force_chunks(me);
     if (!loaded) {
       positionAndOrientation->y =
@@ -2615,8 +2804,10 @@ int main(int argc, char** argv) {
       // SEND POSITION TO SERVER //
       if (now - last_update > 0.1) {
         last_update = now;
-        client_position(positionAndOrientation->x, positionAndOrientation->y,
-                        positionAndOrientation->z, positionAndOrientation->rx,
+        client_position(positionAndOrientation->x,
+                        positionAndOrientation->y,
+                        positionAndOrientation->z,
+                        positionAndOrientation->rx,
                         positionAndOrientation->ry);
       }
 
@@ -2627,10 +2818,11 @@ int main(int argc, char** argv) {
 #ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
       gl_del_buffer(me->buffer);
 #endif
-      me->buffer = gen_player_buffer(
-          positionAndOrientation->x, positionAndOrientation->y,
-          positionAndOrientation->z, positionAndOrientation->rx,
-          positionAndOrientation->ry);
+      me->buffer = gen_player_buffer(positionAndOrientation->x,
+                                     positionAndOrientation->y,
+                                     positionAndOrientation->z,
+                                     positionAndOrientation->rx,
+                                     positionAndOrientation->ry);
       for (int i = 1; i < g->player_count; i++) {
         // interpolate playen
         {
@@ -2765,11 +2957,26 @@ int main(int argc, char** argv) {
             const float x = 0, y = 0, z = 0, n = 0.5;
             float* const data = malloc_faces(10, 6);
             float ambient_occlusion[6][4] = {0};
-            float light[6][4] = {{0.5, 0.5, 0.5, 0.5}, {0.5, 0.5, 0.5, 0.5},
-                                 {0.5, 0.5, 0.5, 0.5}, {0.5, 0.5, 0.5, 0.5},
-                                 {0.5, 0.5, 0.5, 0.5}, {0.5, 0.5, 0.5, 0.5}};
-            make_cube(data, ambient_occlusion, light, 1, 1, 1, 1, 1, 1, x, y, z,
-                      n, w);
+            float light[6][4] = {{0.5, 0.5, 0.5, 0.5},
+                                 {0.5, 0.5, 0.5, 0.5},
+                                 {0.5, 0.5, 0.5, 0.5},
+                                 {0.5, 0.5, 0.5, 0.5},
+                                 {0.5, 0.5, 0.5, 0.5},
+                                 {0.5, 0.5, 0.5, 0.5}};
+            make_cube(data,
+                      ambient_occlusion,
+                      light,
+                      1,
+                      1,
+                      1,
+                      1,
+                      1,
+                      1,
+                      x,
+                      y,
+                      z,
+                      n,
+                      w);
 #ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
             cube_buffer = gl_gen_faces(10, 6, data);
 #endif
@@ -2796,12 +3003,19 @@ int main(int argc, char** argv) {
         char am_pm = hour < 12 ? 'a' : 'p';
         hour = hour % 12;
         hour = hour ? hour : 12;
-        snprintf(text_buffer, 1024,
+        snprintf(text_buffer,
+                 1024,
                  "(%d, %d) (%.2f, %.2f, %.2f) [%d, %d, %d] %d%cm %dfps",
                  chunked(positionAndOrientation->x),
-                 chunked(positionAndOrientation->z), positionAndOrientation->x,
-                 positionAndOrientation->y, positionAndOrientation->z,
-                 g->player_count, g->chunk_count, face_count * 2, hour, am_pm,
+                 chunked(positionAndOrientation->z),
+                 positionAndOrientation->x,
+                 positionAndOrientation->y,
+                 positionAndOrientation->z,
+                 g->player_count,
+                 g->chunk_count,
+                 face_count * 2,
+                 hour,
+                 am_pm,
                  fps.fps);
         render_text(ALIGN_LEFT, tx, ty, ts, text_buffer);
         ty -= ts * 2;
@@ -2826,7 +3040,10 @@ int main(int argc, char** argv) {
         }
         const Player* const other_player = player_crosshair(player);
         if (other_player) {
-          render_text(ALIGN_CENTER, g->width / 2, g->height / 2 - ts - 24, ts,
+          render_text(ALIGN_CENTER,
+                      g->width / 2,
+                      g->height / 2 - ts - 24,
+                      ts,
                       other_player->name);
         }
       }
@@ -2890,8 +3107,10 @@ int main(int argc, char** argv) {
     gui_cleanup();
 
     // SHUTDOWN //
-    db_save_state(positionAndOrientation->x, positionAndOrientation->y,
-                  positionAndOrientation->z, positionAndOrientation->rx,
+    db_save_state(positionAndOrientation->x,
+                  positionAndOrientation->y,
+                  positionAndOrientation->z,
+                  positionAndOrientation->rx,
                   positionAndOrientation->ry);
     db_close();
     db_disable();

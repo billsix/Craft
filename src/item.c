@@ -23,19 +23,61 @@
 #include "item.h"
 #include "util.h"
 
-const int items[] = {
-    // items the user can build
-    GRASS,        SAND,          STONE,      BRICK,         WOOD,
-    CEMENT,       DIRT,          PLANK,      SNOW,          GLASS,
-    COBBLE,       LIGHT_STONE,   DARK_STONE, CHEST,         LEAVES,
-    TALL_GRASS,   YELLOW_FLOWER, RED_FLOWER, PURPLE_FLOWER, SUN_FLOWER,
-    WHITE_FLOWER, BLUE_FLOWER,   COLOR_00,   COLOR_01,      COLOR_02,
-    COLOR_03,     COLOR_04,      COLOR_05,   COLOR_06,      COLOR_07,
-    COLOR_08,     COLOR_09,      COLOR_10,   COLOR_11,      COLOR_12,
-    COLOR_13,     COLOR_14,      COLOR_15,   COLOR_16,      COLOR_17,
-    COLOR_18,     COLOR_19,      COLOR_20,   COLOR_21,      COLOR_22,
-    COLOR_23,     COLOR_24,      COLOR_25,   COLOR_26,      COLOR_27,
-    COLOR_28,     COLOR_29,      COLOR_30,   COLOR_31};
+const int items[] = {// items the user can build
+                     GRASS,
+                     SAND,
+                     STONE,
+                     BRICK,
+                     WOOD,
+                     CEMENT,
+                     DIRT,
+                     PLANK,
+                     SNOW,
+                     GLASS,
+                     COBBLE,
+                     LIGHT_STONE,
+                     DARK_STONE,
+                     CHEST,
+                     LEAVES,
+                     TALL_GRASS,
+                     YELLOW_FLOWER,
+                     RED_FLOWER,
+                     PURPLE_FLOWER,
+                     SUN_FLOWER,
+                     WHITE_FLOWER,
+                     BLUE_FLOWER,
+                     COLOR_00,
+                     COLOR_01,
+                     COLOR_02,
+                     COLOR_03,
+                     COLOR_04,
+                     COLOR_05,
+                     COLOR_06,
+                     COLOR_07,
+                     COLOR_08,
+                     COLOR_09,
+                     COLOR_10,
+                     COLOR_11,
+                     COLOR_12,
+                     COLOR_13,
+                     COLOR_14,
+                     COLOR_15,
+                     COLOR_16,
+                     COLOR_17,
+                     COLOR_18,
+                     COLOR_19,
+                     COLOR_20,
+                     COLOR_21,
+                     COLOR_22,
+                     COLOR_23,
+                     COLOR_24,
+                     COLOR_25,
+                     COLOR_26,
+                     COLOR_27,
+                     COLOR_28,
+                     COLOR_29,
+                     COLOR_30,
+                     COLOR_31};
 
 const int item_count = sizeof(items) / sizeof(int);
 
@@ -107,6 +149,9 @@ const int blocks[256][6] = {
     {207, 207, 207, 207, 207, 207},  // 63
 };
 
+/* A numeric table reads better packed in rows than one element per line
+   (.clang-format sets BinPackArguments: false), so it is left as is. */
+/* clang-format off */
 const int plants[256] = {
     // w => tile
     0,  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 0 - 16
@@ -118,6 +163,7 @@ const int plants[256] = {
     53,                                                  // 22 - white flower
     54,                                                  // 23 - blue flower
 };
+/* clang-format on */
 
 int is_plant(int w) {
   switch (w) {

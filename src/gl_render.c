@@ -153,18 +153,31 @@ void gl_load_png_texture(const char* const file_name) {
   unsigned int width, height;
   error = lodepng_decode32_file(&data, &width, &height, file_name);
   if (error) {
-    fprintf(stderr, "load_png_texture %s failed, error %u: %s\n", file_name,
-            error, lodepng_error_text(error));
+    fprintf(stderr,
+            "load_png_texture %s failed, error %u: %s\n",
+            file_name,
+            error,
+            lodepng_error_text(error));
     exit(1);
   }
   flip_image_vertical(data, width, height);
-  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA,
-               GL_UNSIGNED_BYTE, data);
+  glTexImage2D(GL_TEXTURE_2D,
+               0,
+               GL_RGBA,
+               width,
+               height,
+               0,
+               GL_RGBA,
+               GL_UNSIGNED_BYTE,
+               data);
   free(data);
 }
 
-void GLAPIENTRY GLMessageCallback(GLenum source, GLenum type, GLuint id,
-                                  GLenum severity, GLsizei length,
+void GLAPIENTRY GLMessageCallback(GLenum source,
+                                  GLenum type,
+                                  GLuint id,
+                                  GLenum severity,
+                                  GLsizei length,
                                   const GLchar* message,
                                   const void* userParam) {
   char severity_name[100];
@@ -191,9 +204,12 @@ void GLAPIENTRY GLMessageCallback(GLenum source, GLenum type, GLuint id,
       break;
     }
   }
-  fprintf(stderr, "GL CALLBACK: %s type = 0x%x, severity = %s, message = %s\n",
-          (type == GL_DEBUG_TYPE_ERROR ? "** GL ERROR **" : ""), type,
-          severity_name, message);
+  fprintf(stderr,
+          "GL CALLBACK: %s type = 0x%x, severity = %s, message = %s\n",
+          (type == GL_DEBUG_TYPE_ERROR ? "** GL ERROR **" : ""),
+          type,
+          severity_name,
+          message);
 }
 
 int gl_graphics_loader_init() {
@@ -201,7 +217,8 @@ int gl_graphics_loader_init() {
   if (gl3wInit()) {
     goto exit;
   }
-  printf("OpenGL %s, GLSL %s\n", glGetString(GL_VERSION),
+  printf("OpenGL %s, GLSL %s\n",
+         glGetString(GL_VERSION),
          glGetString(GL_SHADING_LANGUAGE_VERSION));
   if (gl3wIsSupported(3, 3)) {
     fprintf(stderr, "OpenGL 3.3 is supported\n");
@@ -311,11 +328,14 @@ void gl_initiliaze_textures() {
 
 void gl_setup_render_chunks(
     const float* const matrix,
-    const PositionAndOrientation* const positionAndOrientation, float light) {
+    const PositionAndOrientation* const positionAndOrientation,
+    float light) {
   glUseProgram(block_attrib.program);
   glUniformMatrix4fv(block_attrib.matrix, 1, GL_FALSE, matrix);
-  glUniform3f(block_attrib.camera, positionAndOrientation->x,
-              positionAndOrientation->y, positionAndOrientation->z);
+  glUniform3f(block_attrib.camera,
+              positionAndOrientation->x,
+              positionAndOrientation->y,
+              positionAndOrientation->z);
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, texture);
   glUniform1i(block_attrib.sampler, 0);
@@ -346,12 +366,24 @@ void gl_render_chunk(const Chunk* const chunk) {
   glEnableVertexAttribArray(block_attrib.position);
   glEnableVertexAttribArray(block_attrib.normal);
   glEnableVertexAttribArray(block_attrib.uv);
-  glVertexAttribPointer(block_attrib.position, 3, GL_FLOAT, GL_FALSE,
-                        sizeof(float) * 10, 0);
-  glVertexAttribPointer(block_attrib.normal, 3, GL_FLOAT, GL_FALSE,
-                        sizeof(float) * 10, (GLvoid*)(sizeof(float) * 3));
-  glVertexAttribPointer(block_attrib.uv, 4, GL_FLOAT, GL_FALSE,
-                        sizeof(float) * 10, (GLvoid*)(sizeof(float) * 6));
+  glVertexAttribPointer(block_attrib.position,
+                        3,
+                        GL_FLOAT,
+                        GL_FALSE,
+                        sizeof(float) * 10,
+                        0);
+  glVertexAttribPointer(block_attrib.normal,
+                        3,
+                        GL_FLOAT,
+                        GL_FALSE,
+                        sizeof(float) * 10,
+                        (GLvoid*)(sizeof(float) * 3));
+  glVertexAttribPointer(block_attrib.uv,
+                        4,
+                        GL_FLOAT,
+                        GL_FALSE,
+                        sizeof(float) * 10,
+                        (GLvoid*)(sizeof(float) * 6));
   glDrawArrays(GL_TRIANGLES, 0, chunk->faces * 6);
   glDisableVertexAttribArray(block_attrib.position);
   glDisableVertexAttribArray(block_attrib.normal);
@@ -368,10 +400,18 @@ void gl_draw_triangles_3d_text(GLuint buffer, int count) {
   glBindBuffer(GL_ARRAY_BUFFER, buffer);
   glEnableVertexAttribArray(text_attrib.position);
   glEnableVertexAttribArray(text_attrib.uv);
-  glVertexAttribPointer(text_attrib.position, 3, GL_FLOAT, GL_FALSE,
-                        sizeof(float) * 5, 0);
-  glVertexAttribPointer(text_attrib.uv, 2, GL_FLOAT, GL_FALSE,
-                        sizeof(float) * 5, (GLvoid*)(sizeof(float) * 3));
+  glVertexAttribPointer(text_attrib.position,
+                        3,
+                        GL_FLOAT,
+                        GL_FALSE,
+                        sizeof(float) * 5,
+                        0);
+  glVertexAttribPointer(text_attrib.uv,
+                        2,
+                        GL_FLOAT,
+                        GL_FALSE,
+                        sizeof(float) * 5,
+                        (GLvoid*)(sizeof(float) * 3));
   glDrawArrays(GL_TRIANGLES, 0, count);
   glDisableVertexAttribArray(text_attrib.position);
   glDisableVertexAttribArray(text_attrib.uv);
@@ -434,8 +474,10 @@ void gl_setup_render_players(
     const PositionAndOrientation* const positionAndOrientation) {
   glUseProgram(block_attrib.program);
   glUniformMatrix4fv(block_attrib.matrix, 1, GL_FALSE, matrix);
-  glUniform3f(block_attrib.camera, positionAndOrientation->x,
-              positionAndOrientation->y, positionAndOrientation->z);
+  glUniform3f(block_attrib.camera,
+              positionAndOrientation->x,
+              positionAndOrientation->y,
+              positionAndOrientation->z);
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, texture);
   glUniform1i(block_attrib.sampler, 0);
@@ -460,12 +502,24 @@ void gl_render_player(const Player* const other_player) {
   glEnableVertexAttribArray(block_attrib.position);
   glEnableVertexAttribArray(block_attrib.normal);
   glEnableVertexAttribArray(block_attrib.uv);
-  glVertexAttribPointer(block_attrib.position, 3, GL_FLOAT, GL_FALSE,
-                        sizeof(float) * 10, 0);
-  glVertexAttribPointer(block_attrib.normal, 3, GL_FLOAT, GL_FALSE,
-                        sizeof(float) * 10, (GLvoid*)(sizeof(float) * 3));
-  glVertexAttribPointer(block_attrib.uv, 4, GL_FLOAT, GL_FALSE,
-                        sizeof(float) * 10, (GLvoid*)(sizeof(float) * 6));
+  glVertexAttribPointer(block_attrib.position,
+                        3,
+                        GL_FLOAT,
+                        GL_FALSE,
+                        sizeof(float) * 10,
+                        0);
+  glVertexAttribPointer(block_attrib.normal,
+                        3,
+                        GL_FLOAT,
+                        GL_FALSE,
+                        sizeof(float) * 10,
+                        (GLvoid*)(sizeof(float) * 3));
+  glVertexAttribPointer(block_attrib.uv,
+                        4,
+                        GL_FLOAT,
+                        GL_FALSE,
+                        sizeof(float) * 10,
+                        (GLvoid*)(sizeof(float) * 6));
   glDrawArrays(GL_TRIANGLES, 0, 36);
   glDisableVertexAttribArray(block_attrib.position);
   glDisableVertexAttribArray(block_attrib.normal);
@@ -503,16 +557,28 @@ void gl_render_sky(GLuint buffer, const float* const matrix) {
     glEnableVertexAttribArray(sky_attrib.normal);
   }
   glEnableVertexAttribArray(sky_attrib.uv);
-  glVertexAttribPointer(sky_attrib.position, 3, GL_FLOAT, GL_FALSE,
-                        sizeof(float) * 8, 0);
+  glVertexAttribPointer(sky_attrib.position,
+                        3,
+                        GL_FLOAT,
+                        GL_FALSE,
+                        sizeof(float) * 8,
+                        0);
   // TODO
   // Figure out why I have to do this check.
   // If I don't, I will get an OpenGL error
   if ((int)sky_attrib.normal >= 0) {
-    glVertexAttribPointer(sky_attrib.normal, 3, GL_FLOAT, GL_FALSE,
-                          sizeof(float) * 8, (GLvoid*)(sizeof(float) * 3));
+    glVertexAttribPointer(sky_attrib.normal,
+                          3,
+                          GL_FLOAT,
+                          GL_FALSE,
+                          sizeof(float) * 8,
+                          (GLvoid*)(sizeof(float) * 3));
   }
-  glVertexAttribPointer(sky_attrib.uv, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 8,
+  glVertexAttribPointer(sky_attrib.uv,
+                        2,
+                        GL_FLOAT,
+                        GL_FALSE,
+                        sizeof(float) * 8,
                         (GLvoid*)(sizeof(float) * 6));
   glDrawArrays(GL_TRIANGLES, 0, 512 * 3);
   glDisableVertexAttribArray(sky_attrib.position);
@@ -535,7 +601,11 @@ void gl_draw_lines(GLuint buffer, int components, int count) {
 
   glBindBuffer(GL_ARRAY_BUFFER, buffer);
   glEnableVertexAttribArray(line_attrib.position);
-  glVertexAttribPointer(line_attrib.position, components, GL_FLOAT, GL_FALSE, 0,
+  glVertexAttribPointer(line_attrib.position,
+                        components,
+                        GL_FLOAT,
+                        GL_FALSE,
+                        0,
                         0);
   glDrawArrays(GL_LINES, 0, count);
   glDisableVertexAttribArray(line_attrib.position);
@@ -561,8 +631,12 @@ void gl_render_wireframe(const float* const matrix, int hx, int hy, int hz) {
   glDisable(GL_COLOR_LOGIC_OP);
 }
 
-void gl_render_text(const float* const matrix, int justify, float x, float y,
-                    float n, const char* const text) {
+void gl_render_text(const float* const matrix,
+                    int justify,
+                    float x,
+                    float y,
+                    float n,
+                    const char* const text) {
   glUseProgram(text_attrib.program);
   glUniformMatrix4fv(text_attrib.matrix, 1, GL_FALSE, matrix);
   glActiveTexture(GL_TEXTURE0);
@@ -594,10 +668,18 @@ void gl_render_text(const float* const matrix, int justify, float x, float y,
   glBindBuffer(GL_ARRAY_BUFFER, text_buffer);
   glEnableVertexAttribArray(text_attrib.position);
   glEnableVertexAttribArray(text_attrib.uv);
-  glVertexAttribPointer(text_attrib.position, 2, GL_FLOAT, GL_FALSE,
-                        sizeof(float) * 4, 0);
-  glVertexAttribPointer(text_attrib.uv, 2, GL_FLOAT, GL_FALSE,
-                        sizeof(float) * 4, (GLvoid*)(sizeof(float) * 2));
+  glVertexAttribPointer(text_attrib.position,
+                        2,
+                        GL_FLOAT,
+                        GL_FALSE,
+                        sizeof(float) * 4,
+                        0);
+  glVertexAttribPointer(text_attrib.uv,
+                        2,
+                        GL_FLOAT,
+                        GL_FALSE,
+                        sizeof(float) * 4,
+                        (GLvoid*)(sizeof(float) * 2));
   glDrawArrays(GL_TRIANGLES, 0, length * 6);
   glDisableVertexAttribArray(text_attrib.position);
   glDisableVertexAttribArray(text_attrib.uv);
@@ -629,12 +711,24 @@ void gl_render_plant(GLuint plant_buffer) {
   glEnableVertexAttribArray(block_attrib.position);
   glEnableVertexAttribArray(block_attrib.normal);
   glEnableVertexAttribArray(block_attrib.uv);
-  glVertexAttribPointer(block_attrib.position, 3, GL_FLOAT, GL_FALSE,
-                        sizeof(float) * 10, 0);
-  glVertexAttribPointer(block_attrib.normal, 3, GL_FLOAT, GL_FALSE,
-                        sizeof(float) * 10, (GLvoid*)(sizeof(float) * 3));
-  glVertexAttribPointer(block_attrib.uv, 4, GL_FLOAT, GL_FALSE,
-                        sizeof(float) * 10, (GLvoid*)(sizeof(float) * 6));
+  glVertexAttribPointer(block_attrib.position,
+                        3,
+                        GL_FLOAT,
+                        GL_FALSE,
+                        sizeof(float) * 10,
+                        0);
+  glVertexAttribPointer(block_attrib.normal,
+                        3,
+                        GL_FLOAT,
+                        GL_FALSE,
+                        sizeof(float) * 10,
+                        (GLvoid*)(sizeof(float) * 3));
+  glVertexAttribPointer(block_attrib.uv,
+                        4,
+                        GL_FLOAT,
+                        GL_FALSE,
+                        sizeof(float) * 10,
+                        (GLvoid*)(sizeof(float) * 6));
   glDrawArrays(GL_TRIANGLES, 0, 24);
   glDisableVertexAttribArray(block_attrib.position);
   glDisableVertexAttribArray(block_attrib.normal);
@@ -659,12 +753,24 @@ void gl_render_cube(GLuint cube_buffer) {
   glEnableVertexAttribArray(block_attrib.position);
   glEnableVertexAttribArray(block_attrib.normal);
   glEnableVertexAttribArray(block_attrib.uv);
-  glVertexAttribPointer(block_attrib.position, 3, GL_FLOAT, GL_FALSE,
-                        sizeof(float) * 10, 0);
-  glVertexAttribPointer(block_attrib.normal, 3, GL_FLOAT, GL_FALSE,
-                        sizeof(float) * 10, (GLvoid*)(sizeof(float) * 3));
-  glVertexAttribPointer(block_attrib.uv, 4, GL_FLOAT, GL_FALSE,
-                        sizeof(float) * 10, (GLvoid*)(sizeof(float) * 6));
+  glVertexAttribPointer(block_attrib.position,
+                        3,
+                        GL_FLOAT,
+                        GL_FALSE,
+                        sizeof(float) * 10,
+                        0);
+  glVertexAttribPointer(block_attrib.normal,
+                        3,
+                        GL_FLOAT,
+                        GL_FALSE,
+                        sizeof(float) * 10,
+                        (GLvoid*)(sizeof(float) * 3));
+  glVertexAttribPointer(block_attrib.uv,
+                        4,
+                        GL_FLOAT,
+                        GL_FALSE,
+                        sizeof(float) * 10,
+                        (GLvoid*)(sizeof(float) * 6));
   glDrawArrays(GL_TRIANGLES, 0, 36);
   glDisableVertexAttribArray(block_attrib.position);
   glDisableVertexAttribArray(block_attrib.normal);

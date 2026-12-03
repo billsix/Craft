@@ -247,11 +247,15 @@ void db_auth_select_none() {
   if (!db_enabled) {
     return;
   }
-  sqlite3_exec(db, "update auth.identity_token set selected = 0;", NULL, NULL,
+  sqlite3_exec(db,
+               "update auth.identity_token set selected = 0;",
+               NULL,
+               NULL,
                NULL);
 }
 
-int db_auth_get(const char* username, char* identity_token,
+int db_auth_get(const char* username,
+                char* identity_token,
                 int identity_token_length) {
   if (!db_enabled) {
     return 0;
@@ -273,8 +277,10 @@ int db_auth_get(const char* username, char* identity_token,
   return result;
 }
 
-int db_auth_get_selected(char* username, int username_length,
-                         char* identity_token, int identity_token_length) {
+int db_auth_get_selected(char* username,
+                         int username_length,
+                         char* identity_token,
+                         int identity_token_length) {
   if (!db_enabled) {
     return 0;
   }
@@ -379,7 +385,12 @@ void _db_insert_light(int p, int q, int x, int y, int z, int w) {
   sqlite3_step(insert_light_stmt);
 }
 
-void db_insert_sign(int p, int q, int x, int y, int z, int face,
+void db_insert_sign(int p,
+                    int q,
+                    int x,
+                    int y,
+                    int z,
+                    int face,
                     const char* text) {
   if (!db_enabled) {
     return;

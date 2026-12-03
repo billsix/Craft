@@ -62,7 +62,8 @@ char* load_file(const char* path) {
   return data;
 }
 
-void flip_image_vertical(unsigned char* data, unsigned int width,
+void flip_image_vertical(unsigned char* data,
+                         unsigned int width,
                          unsigned int height) {
   const unsigned int size = width * height * 4,
                      stride = sizeof(char) * width * 4;
@@ -94,6 +95,9 @@ char* tokenize(char* str, const char* delim, char** key) {
 }
 
 int char_width(char input) {
+  /* A numeric table reads better packed in rows than one element per line
+     (.clang-format sets BinPackArguments: false), so it is left as is. */
+  /* clang-format off */
   static const int lookup[128] = {
       0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
       0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 2, 4, 7, 6, 9, 7, 2, 3, 3, 4, 6,
@@ -101,6 +105,7 @@ int char_width(char input) {
       6, 6, 6, 6, 6, 6, 6, 4, 6, 6, 5, 8, 8, 6, 6, 7, 6, 6, 6, 6, 8, 10,
       8, 6, 6, 3, 6, 3, 6, 6, 4, 7, 6, 6, 6, 6, 5, 6, 6, 2, 5, 5, 2, 9,
       6, 6, 6, 6, 6, 6, 5, 6, 6, 6, 6, 6, 6, 4, 2, 5, 7, 0};
+  /* clang-format on */
   return lookup[input];
 }
 

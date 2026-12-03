@@ -23,7 +23,9 @@
 #ifndef _auth_h_
 #define _auth_h_
 
-int get_access_token(char* result, int length, const char* username,
+int get_access_token(char* result,
+                     int length,
+                     const char* username,
                      const char* identity_token);
 
 #endif

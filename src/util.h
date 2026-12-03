@@ -47,7 +47,8 @@ int rand_int(int n);
 double rand_double();
 void update_fps(FPS* fps);
 char* load_file(const char* path);
-void flip_image_vertical(unsigned char* data, unsigned int width,
+void flip_image_vertical(unsigned char* data,
+                         unsigned int width,
                          unsigned int height);
 char* tokenize(char* str, const char* delim, char** key);
 int char_width(char input);

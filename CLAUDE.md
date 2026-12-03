@@ -183,8 +183,11 @@ upstream.
 
 - **C11** for `src/*.c`, **C++17** for the ImGui/gui glue.
 - `clang-format` **google** style with `SortIncludes: Never` (`.clang-format`) — include
-  order is intentional. Run it with `make format` (in-container, over `src/` only;
-  `deps/` is never formatted).
+  order is intentional — plus the fleet keys that put each argument of a call or
+  declaration that does not fit on its own line. Run it with `make format`
+  (in-container, over `src/` only). `deps/` is third-party and never formatted:
+  `deps/.clang-format` holds `DisableFormat: true`, so an editor or a by-hand run leaves
+  it alone too.
 - C/C++ interop: C++ files that expose C entry points wrap them in
   `BEGIN_C_DECL`/`END_C_DECL` (the `extern "C"` macros from `util.h`).
 - `.githooks/pre-commit` exists but is the git **sample** hook and is not active unless

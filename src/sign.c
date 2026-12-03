@@ -49,7 +49,11 @@ void _sign_list_add(SignList* list, const Sign* sign) {
   memcpy(e, sign, sizeof(Sign));
 }
 
-void sign_list_add(SignList* list, int x, int y, int z, int face,
+void sign_list_add(SignList* list,
+                   int x,
+                   int y,
+                   int z,
+                   int face,
                    const char* text) {
   sign_list_remove(list, x, y, z, face);
   Sign sign;
