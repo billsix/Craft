@@ -131,7 +131,9 @@ Two builds coexist. The default `make` goal is `help`; `make help` lists every t
 - `make shell` → shell in an ephemeral container with X11 + Wayland passthrough (run
   `craft` there); `make run` → run the installed `craft` directly.
 - `make build` → re-run the Meson build against the mounted tree (writes `./builddir`,
-  which is also clangd's `compile_commands.json` dir).
+  which is also clangd's `compile_commands.json` dir, named by the committed `.clangd`;
+  `make shell` configures it for `/craft` when it is missing or was configured
+  elsewhere).
 - `make format` → clang-format `src/` in-container; `make lint` → advisory clang-tidy +
   cppcheck; `make update-emacs-packages` → refresh the vendored `elpa/`.
 - Direct Meson for options:
