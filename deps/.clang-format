@@ -1,0 +1,5 @@
+# Third-party code (gl3w, glfw, imgui, curl, lodepng, sqlite, tinycthread, noise; each re-vendored from upstream by tools/update-*.sh): never reformat it, so it stays diffable
+# against upstream. clang-format reads the nearest .clang-format, so this
+# also covers an editor or a by-hand run.
+DisableFormat: true
+SortIncludes: Never
