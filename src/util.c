@@ -62,7 +62,8 @@ char* load_file(const char* path) {
   return data;
 }
 
-void flip_image_vertical(unsigned char* data, unsigned int width,
+void flip_image_vertical(unsigned char* data,
+                         unsigned int width,
                          unsigned int height) {
   const unsigned int size = width * height * 4,
                      stride = sizeof(char) * width * 4;

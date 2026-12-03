@@ -129,7 +129,10 @@ void mat_multiply(float* matrix, const float* a, const float* b) {
   }
 }
 
-void mat_apply(float* data, const float* matrix, int count, int offset,
+void mat_apply(float* data,
+               const float* matrix,
+               int count,
+               int offset,
                int stride) {
   float vec[4] = {0, 0, 0, 1};
   for (int i = 0; i < count; i++) {
@@ -175,8 +178,13 @@ void frustum_planes(float planes[6][4], int radius, const float* matrix) {
   planes[5][3] = zfar * m[15] - m[14];
 }
 
-void mat_frustum(float* matrix, float left, float right, float bottom,
-                 float top, float znear, float zfar) {
+void mat_frustum(float* matrix,
+                 float left,
+                 float right,
+                 float bottom,
+                 float top,
+                 float znear,
+                 float zfar) {
   float two_near, width, height, depth;
   two_near = 2.0 * znear;
   width = right - left;
@@ -200,7 +208,10 @@ void mat_frustum(float* matrix, float left, float right, float bottom,
   matrix[15] = 0.0;
 }
 
-void mat_perspective(float* matrix, float fov, float aspect, float znear,
+void mat_perspective(float* matrix,
+                     float fov,
+                     float aspect,
+                     float znear,
                      float zfar) {
   float ymax, xmax;
   ymax = znear * tanf(fov * PI / 360.0);
@@ -209,8 +220,13 @@ void mat_perspective(float* matrix, float fov, float aspect, float znear,
 }
 #undef near
 #undef far
-void mat_ortho(float* matrix, float left, float right, float bottom, float top,
-               float near, float far) {
+void mat_ortho(float* matrix,
+               float left,
+               float right,
+               float bottom,
+               float top,
+               float near,
+               float far) {
   matrix[0] = 2 / (right - left);
   matrix[1] = 0;
   matrix[2] = 0;
@@ -233,8 +249,16 @@ void set_matrix_2d(float* matrix, int width, int height) {
   mat_ortho(matrix, 0, width, 0, height, -1, 1);
 }
 
-void set_matrix_3d(float* matrix, int width, int height, float x, float y,
-                   float z, float rx, float ry, float fov, int ortho,
+void set_matrix_3d(float* matrix,
+                   int width,
+                   int height,
+                   float x,
+                   float y,
+                   float z,
+                   float rx,
+                   float ry,
+                   float fov,
+                   int ortho,
                    int radius) {
   float a[16];
   float b[16];

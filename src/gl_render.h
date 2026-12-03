@@ -48,7 +48,8 @@ void gl_initiliaze_textures();
 
 void gl_setup_render_chunks(
     const float* matrix,
-    const PositionAndOrientation* const positionAndOrientation, float light);
+    const PositionAndOrientation* const positionAndOrientation,
+    float light);
 
 void gl_render_chunk(const Chunk* const chunk);
 
@@ -72,8 +73,12 @@ void gl_draw_lines(GLuint buffer, int components, int count);
 
 void gl_render_wireframe(const float* const matrix, int hx, int hy, int hz);
 
-void gl_render_text(const float* const matrix, int justify, float x, float y,
-                    float n, const char* const text);
+void gl_render_text(const float* const matrix,
+                    int justify,
+                    float x,
+                    float y,
+                    float n,
+                    const char* const text);
 
 void gl_render_item(const float* const matrix);
 

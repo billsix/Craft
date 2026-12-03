@@ -127,7 +127,9 @@ void gui_show_demo_window() {
         &show_demo_window);  // Edit bools storing our window open/close state
     ImGui::Checkbox("Another Window", &show_another_window);
 
-    ImGui::SliderFloat("float", &f, 0.0f,
+    ImGui::SliderFloat("float",
+                       &f,
+                       0.0f,
                        1.0f);  // Edit 1 float using a slider from 0.0f to 1.0f
     ImGui::ColorEdit3(
         "clear color",
@@ -140,7 +142,8 @@ void gui_show_demo_window() {
     ImGui::Text("counter = %d", counter);
 
     ImGui::Text("Application average %.3f ms/frame (%.1f FPS)",
-                1000.0f / ImGui::GetIO().Framerate, ImGui::GetIO().Framerate);
+                1000.0f / ImGui::GetIO().Framerate,
+                ImGui::GetIO().Framerate);
     ImGui::End();
   }
 

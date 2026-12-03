@@ -26,11 +26,25 @@
 #include "util.h"
 #include <math.h>
 
-static void make_cube_faces(float* data, const float ambient_occlusion[6][4],
-                            const float light[6][4], int left, int right,
-                            int top, int bottom, int front, int back, int wleft,
-                            int wright, int wtop, int wbottom, int wfront,
-                            int wback, float x, float y, float z, float size) {
+static void make_cube_faces(float* data,
+                            const float ambient_occlusion[6][4],
+                            const float light[6][4],
+                            int left,
+                            int right,
+                            int top,
+                            int bottom,
+                            int front,
+                            int back,
+                            int wleft,
+                            int wright,
+                            int wtop,
+                            int wbottom,
+                            int wfront,
+                            int wback,
+                            float x,
+                            float y,
+                            float z,
+                            float size) {
   static const float positions[6][4][3] =
       {{{-1, -1, -1}, {-1, -1, +1}, {-1, +1, -1}, {-1, +1, +1}},
        {{+1, -1, -1}, {+1, -1, +1}, {+1, +1, -1}, {+1, +1, +1}},
@@ -38,8 +52,12 @@ static void make_cube_faces(float* data, const float ambient_occlusion[6][4],
        {{-1, -1, -1}, {-1, -1, +1}, {+1, -1, -1}, {+1, -1, +1}},
        {{-1, -1, -1}, {-1, +1, -1}, {+1, -1, -1}, {+1, +1, -1}},
        {{-1, -1, +1}, {-1, +1, +1}, {+1, -1, +1}, {+1, +1, +1}}},
-                     normals[6][3] = {{-1, 0, 0}, {+1, 0, 0}, {0, +1, 0},
-                                      {0, -1, 0}, {0, 0, -1}, {0, 0, +1}},
+                     normals[6][3] = {{-1, 0, 0},
+                                      {+1, 0, 0},
+                                      {0, +1, 0},
+                                      {0, -1, 0},
+                                      {0, 0, -1},
+                                      {0, 0, +1}},
                      uvs[6][4][2] = {{{0, 0}, {1, 0}, {0, 1}, {1, 1}},
                                      {{1, 0}, {0, 0}, {1, 1}, {0, 1}},
                                      {{0, 1}, {0, 0}, {1, 1}, {1, 0}},
@@ -47,12 +65,18 @@ static void make_cube_faces(float* data, const float ambient_occlusion[6][4],
                                      {{0, 0}, {0, 1}, {1, 0}, {1, 1}},
                                      {{1, 0}, {1, 1}, {0, 0}, {0, 1}}};
 
-  static const float indices[6][6] = {{0, 3, 2, 0, 1, 3}, {0, 3, 1, 0, 2, 3},
-                                      {0, 3, 2, 0, 1, 3}, {0, 3, 1, 0, 2, 3},
-                                      {0, 3, 2, 0, 1, 3}, {0, 3, 1, 0, 2, 3}},
-                     flipped[6][6] = {{0, 1, 2, 1, 3, 2}, {0, 2, 1, 2, 3, 1},
-                                      {0, 1, 2, 1, 3, 2}, {0, 2, 1, 2, 3, 1},
-                                      {0, 1, 2, 1, 3, 2}, {0, 2, 1, 2, 3, 1}};
+  static const float indices[6][6] = {{0, 3, 2, 0, 1, 3},
+                                      {0, 3, 1, 0, 2, 3},
+                                      {0, 3, 2, 0, 1, 3},
+                                      {0, 3, 1, 0, 2, 3},
+                                      {0, 3, 2, 0, 1, 3},
+                                      {0, 3, 1, 0, 2, 3}},
+                     flipped[6][6] = {{0, 1, 2, 1, 3, 2},
+                                      {0, 2, 1, 2, 3, 1},
+                                      {0, 1, 2, 1, 3, 2},
+                                      {0, 2, 1, 2, 3, 1},
+                                      {0, 1, 2, 1, 3, 2},
+                                      {0, 2, 1, 2, 3, 1}};
   float* d = data;
   const float s = 0.0625, a = 0 + 1 / 2048.0, b = s - 1 / 2048.0;
   const int faces[6] = {left, right, top, bottom, front, back},
@@ -80,19 +104,52 @@ static void make_cube_faces(float* data, const float ambient_occlusion[6][4],
   }
 }
 
-void make_cube(float* data, const float ambient_occlusion[6][4],
-               const float light[6][4], int left, int right, int top,
-               int bottom, int front, int back, float x, float y, float z,
-               float size, int w) {
+void make_cube(float* data,
+               const float ambient_occlusion[6][4],
+               const float light[6][4],
+               int left,
+               int right,
+               int top,
+               int bottom,
+               int front,
+               int back,
+               float x,
+               float y,
+               float z,
+               float size,
+               int w) {
   int wleft = blocks[w][0], wright = blocks[w][1], wtop = blocks[w][2],
       wbottom = blocks[w][3], wfront = blocks[w][4], wback = blocks[w][5];
-  make_cube_faces(data, ambient_occlusion, light, left, right, top, bottom,
-                  front, back, wleft, wright, wtop, wbottom, wfront, wback, x,
-                  y, z, size);
+  make_cube_faces(data,
+                  ambient_occlusion,
+                  light,
+                  left,
+                  right,
+                  top,
+                  bottom,
+                  front,
+                  back,
+                  wleft,
+                  wright,
+                  wtop,
+                  wbottom,
+                  wfront,
+                  wback,
+                  x,
+                  y,
+                  z,
+                  size);
 }
 
-void make_plant(float* data, float ambient_occlusion, float light, float px,
-                float py, float pz, float size, int w, float rotation) {
+void make_plant(float* data,
+                float ambient_occlusion,
+                float light,
+                float px,
+                float py,
+                float pz,
+                float size,
+                int w,
+                float rotation) {
   static const float positions[4][4][3] =
       {{{0, -1, -1}, {0, -1, +1}, {0, +1, -1}, {0, +1, +1}},
        {{0, -1, -1}, {0, -1, +1}, {0, +1, -1}, {0, +1, +1}},
@@ -139,12 +196,31 @@ void make_plant(float* data, float ambient_occlusion, float light, float px,
 }
 
 void make_player(float* data, float x, float y, float z, float rx, float ry) {
-  float ambient_occlusion[6][4] = {0},
-        light[6][4] = {{0.8, 0.8, 0.8, 0.8}, {0.8, 0.8, 0.8, 0.8},
-                       {0.8, 0.8, 0.8, 0.8}, {0.8, 0.8, 0.8, 0.8},
-                       {0.8, 0.8, 0.8, 0.8}, {0.8, 0.8, 0.8, 0.8}};
-  make_cube_faces(data, ambient_occlusion, light, 1, 1, 1, 1, 1, 1, 226, 224,
-                  241, 209, 225, 227, 0, 0, 0, 0.4);
+  float ambient_occlusion[6][4] = {0}, light[6][4] = {{0.8, 0.8, 0.8, 0.8},
+                                                      {0.8, 0.8, 0.8, 0.8},
+                                                      {0.8, 0.8, 0.8, 0.8},
+                                                      {0.8, 0.8, 0.8, 0.8},
+                                                      {0.8, 0.8, 0.8, 0.8},
+                                                      {0.8, 0.8, 0.8, 0.8}};
+  make_cube_faces(data,
+                  ambient_occlusion,
+                  light,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  226,
+                  224,
+                  241,
+                  209,
+                  225,
+                  227,
+                  0,
+                  0,
+                  0,
+                  0.4);
   float ma[16], mb[16];
   mat_identity(ma);
   mat_rotate(mb, 0, 1, 0, rx);
@@ -158,9 +234,14 @@ void make_player(float* data, float x, float y, float z, float rx, float ry) {
 }
 
 void make_cube_wireframe(float* data, float x, float y, float z, float size) {
-  static const float positions[8][3] = {
-      {-1, -1, -1}, {-1, -1, +1}, {-1, +1, -1}, {-1, +1, +1},
-      {+1, -1, -1}, {+1, -1, +1}, {+1, +1, -1}, {+1, +1, +1}};
+  static const float positions[8][3] = {{-1, -1, -1},
+                                        {-1, -1, +1},
+                                        {-1, +1, -1},
+                                        {-1, +1, +1},
+                                        {+1, -1, -1},
+                                        {+1, -1, +1},
+                                        {+1, +1, -1},
+                                        {+1, +1, +1}};
   /* A numeric table reads better packed in rows than one element per line
      (.clang-format sets BinPackArguments: false), so it is left as is. */
   /* clang-format off */
@@ -176,8 +257,12 @@ void make_cube_wireframe(float* data, float x, float y, float z, float size) {
   }
 }
 
-void make_character(float* data, float x, float y, float half_width,
-                    float half_height, char c) {
+void make_character(float* data,
+                    float x,
+                    float y,
+                    float half_width,
+                    float half_height,
+                    char c) {
   float* d = data;
   const float s = 0.0625, a = s, b = s * 2;
   const int glyph = c - 32;
@@ -208,8 +293,13 @@ void make_character(float* data, float x, float y, float half_width,
   *(d++) = dv + b;
 }
 
-void make_character_3d(float* data, float x, float y, float z, float size,
-                       int face, char c) {
+void make_character_3d(float* data,
+                       float x,
+                       float y,
+                       float z,
+                       float size,
+                       int face,
+                       char c) {
   static const float positions[8][6][3] = {{{0, -2, -1},
                                             {0, +2, +1},
                                             {0, +2, -1},
@@ -268,8 +358,14 @@ void make_character_3d(float* data, float x, float y, float z, float size,
       {{0, 1}, {1, 0}, {1, 1}, {0, 1}, {0, 0}, {1, 0}},
       {{0, 1}, {1, 0}, {1, 1}, {0, 1}, {0, 0}, {1, 0}}};
   static const float offsets[8][3] = {
-      {-1, 0, 0}, {+1, 0, 0}, {0, 0, -1}, {0, 0, +1},
-      {0, +1, 0}, {0, +1, 0}, {0, +1, 0}, {0, +1, 0},
+      {-1, 0, 0},
+      {+1, 0, 0},
+      {0, 0, -1},
+      {0, 0, +1},
+      {0, +1, 0},
+      {0, +1, 0},
+      {0, +1, 0},
+      {0, +1, 0},
   };
   float* d = data;
   float s = 0.0625;
@@ -289,9 +385,14 @@ void make_character_3d(float* data, float x, float y, float z, float size,
   }
 }
 
-int _make_sphere(float* data, float r, int detail, const float* const a,
-                 const float* const b, const float* const c,
-                 const float* const ta, const float* const tb,
+int _make_sphere(float* data,
+                 float r,
+                 int detail,
+                 const float* const a,
+                 const float* const b,
+                 const float* const c,
+                 const float* const ta,
+                 const float* const tb,
                  const float* const tc) {
   if (detail == 0) {
     float* d = data;
@@ -364,17 +465,32 @@ void make_sphere(float* data, float r, int detail) {
   // 5, 8192, 196608
   // 6, 32768, 786432
   // 7, 131072, 3145728
-  static const int indices[8][3] = {{4, 3, 0}, {1, 4, 0}, {3, 4, 5}, {4, 1, 5},
-                                    {0, 3, 2}, {0, 2, 1}, {5, 2, 3}, {5, 1, 2}};
-  static const float positions[6][3] = {{0, 0, -1}, {1, 0, 0}, {0, -1, 0},
-                                        {-1, 0, 0}, {0, 1, 0}, {0, 0, 1}},
-                     uvs[6][3] = {{0, 0.5}, {0, 0.5}, {0, 0},
-                                  {0, 0.5}, {0, 1},   {0, 0.5}};
+  static const int indices[8][3] = {{4, 3, 0},
+                                    {1, 4, 0},
+                                    {3, 4, 5},
+                                    {4, 1, 5},
+                                    {0, 3, 2},
+                                    {0, 2, 1},
+                                    {5, 2, 3},
+                                    {5, 1, 2}};
+  static const float positions[6][3] =
+      {{0, 0, -1}, {1, 0, 0}, {0, -1, 0}, {-1, 0, 0}, {0, 1, 0}, {0, 0, 1}},
+                     uvs[6][3] = {{0, 0.5},
+                                  {0, 0.5},
+                                  {0, 0},
+                                  {0, 0.5},
+                                  {0, 1},
+                                  {0, 0.5}};
   int total = 0;
   for (int i = 0; i < 8; i++) {
-    int n = _make_sphere(data, r, detail, positions[indices[i][0]],
-                         positions[indices[i][1]], positions[indices[i][2]],
-                         uvs[indices[i][0]], uvs[indices[i][1]],
+    int n = _make_sphere(data,
+                         r,
+                         detail,
+                         positions[indices[i][0]],
+                         positions[indices[i][1]],
+                         positions[indices[i][2]],
+                         uvs[indices[i][0]],
+                         uvs[indices[i][1]],
                          uvs[indices[i][2]]);
     total += n;
     data += n * 24;

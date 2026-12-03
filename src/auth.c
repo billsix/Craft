@@ -40,7 +40,9 @@ size_t write_function(char* data, size_t size, size_t count, void* arg) {
   return length;
 }
 
-int get_access_token(char* result, int length, const char* username,
+int get_access_token(char* result,
+                     int length,
+                     const char* username,
                      const char* identity_token) {
   static char url[] = "https://craft.michaelfogleman.com/api/1/identity";
   strncpy(result, "", length);
@@ -49,7 +51,10 @@ int get_access_token(char* result, int length, const char* username,
     char post[MAX_POST_LENGTH] = {0};
     char response[MAX_RESPONSE_LENGTH] = {0};
     long http_code = 0;
-    snprintf(post, MAX_POST_LENGTH, "username=%s&identity_token=%s", username,
+    snprintf(post,
+             MAX_POST_LENGTH,
+             "username=%s&identity_token=%s",
+             username,
              identity_token);
 #ifdef _WIN32
     curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0);
