@@ -107,6 +107,9 @@ const int blocks[256][6] = {
     {207, 207, 207, 207, 207, 207},  // 63
 };
 
+/* A numeric table reads better packed in rows than one element per line
+   (.clang-format sets BinPackArguments: false), so it is left as is. */
+/* clang-format off */
 const int plants[256] = {
     // w => tile
     0,  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 0 - 16
@@ -118,6 +121,7 @@ const int plants[256] = {
     53,                                                  // 22 - white flower
     54,                                                  // 23 - blue flower
 };
+/* clang-format on */
 
 int is_plant(int w) {
   switch (w) {

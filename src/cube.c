@@ -161,8 +161,12 @@ void make_cube_wireframe(float* data, float x, float y, float z, float size) {
   static const float positions[8][3] = {
       {-1, -1, -1}, {-1, -1, +1}, {-1, +1, -1}, {-1, +1, +1},
       {+1, -1, -1}, {+1, -1, +1}, {+1, +1, -1}, {+1, +1, +1}};
+  /* A numeric table reads better packed in rows than one element per line
+     (.clang-format sets BinPackArguments: false), so it is left as is. */
+  /* clang-format off */
   static const int indices[24] = {0, 1, 0, 2, 0, 4, 1, 3, 1, 5, 2, 3,
                                   2, 6, 3, 7, 4, 5, 4, 6, 5, 7, 6, 7};
+  /* clang-format on */
   float* d = data;
   for (int i = 0; i < 24; i++) {
     int j = indices[i];
