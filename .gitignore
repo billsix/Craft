@@ -28,4 +28,5 @@ log.txt
 *.elc
 *.eln
 eln-cache/
-
+# clangd's background index
+.cache/
