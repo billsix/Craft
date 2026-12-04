@@ -12,10 +12,11 @@ ARG USE_EMACS=0
 # host-runnable with no container runtime; WHICH optional groups run is decided by the
 # ARG `if` blocks here. The dnf cache mount / tsflags sed / keepcache stay in the
 # Dockerfile (build plumbing). 01-install-base.sh also does `dnf upgrade`.
-COPY entrypoint/01-install-base.sh entrypoint/02-install-graphics.sh \
-     entrypoint/03-install-emacs.sh /usr/local/bin/
 
-RUN --mount=type=cache,target=/var/cache/libdnf5 \
+RUN --mount=type=bind,source=entrypoint/01-install-base.sh,target=/usr/local/bin/01-install-base.sh \
+    --mount=type=bind,source=entrypoint/02-install-graphics.sh,target=/usr/local/bin/02-install-graphics.sh \
+    --mount=type=bind,source=entrypoint/03-install-emacs.sh,target=/usr/local/bin/03-install-emacs.sh \
+    --mount=type=cache,target=/var/cache/libdnf5 \
     --mount=type=cache,target=/var/lib/dnf \
     sed -i -e "s@tsflags=nodocs@#tsflags=nodocs@g" /etc/dnf/dnf.conf && \
     echo "keepcache=True" >> /etc/dnf/dnf.conf && \
