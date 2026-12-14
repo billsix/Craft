@@ -30,10 +30,11 @@ they are:
 - **Filtering:** magnification stays `GL_NEAREST`, so near blocks keep hard pixels.
   Minification is `GL_LINEAR_MIPMAP_LINEAR` with anisotropy up to 16× (GL 4.6) when
   `do_mipmapping` is set; else `GL_NEAREST` as before. `do_mipmapping` is the
-  "Mipmapping" checkbox in the ImGui panel (Escape, Rendering Suppression tab), default
-  on. With it off, a frame matches the pre-array renderer except along a few texel
-  boundaries: the layer coordinate `uv * 16 - tile` rounds differently from `uv * 256`
-  exactly on a boundary, where either texel is right.
+  "Mipmapping" checkbox in the ImGui panel (Escape, Texture Filtering tab), default off
+  (William Emerison Six <billsix@gmail.com>, 2026-12-14). With it off, a frame matches
+  the pre-array renderer except along a few texel boundaries: the layer coordinate
+  `uv * 16 - tile` rounds differently from `uv * 256` exactly on a boundary, where
+  either texel is right.
 - **Cloud detection** (`color == vec3(1.0)`) still works per texel: averages of pure
   white stay exactly white.
 - **Not covered:** `sign.png` stays `GL_NEAREST` without mips (sign text is read up

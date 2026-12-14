@@ -136,7 +136,7 @@ and CMake compiles exactly one in.
 - **Textures** (`gl_initiliaze_textures`): the block atlas loads as a
   `GL_TEXTURE_2D_ARRAY`, one layer per tile with 5 CPU-built mip levels, magenta turned
   into alpha (`gl_load_block_texture_array`; trilinear + anisotropic when the ImGui
-  "Mipmapping" box is on, the default) — see
+  "Mipmapping" box is on; off by default) — see
   `tasks/reference/mipmapping-feasibility.md`. Sign uses `GL_NEAREST`; font + sky use
   `GL_LINEAR`. Other textures upload via lodepng decode + `flip_image_vertical` +
   `glTexImage2D(GL_RGBA)` (`gl_load_png_texture`).

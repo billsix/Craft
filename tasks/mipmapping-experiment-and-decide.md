@@ -1,38 +1,20 @@
-# Mipmapping: look at it in the game and choose the default
+# Mipmapping is off by default, with a checkbox to turn it on (done 2026-12-14)
 
-**Status:** in progress (decided; branch `mipmapping-off-and-glslc`)
+The OpenGL backend mipmaps the block atlas as a texture array
+(`tasks/archive/2026/12/14/implement-mipmapping-texture-array.md`). The maintainer
+looked at it and decided (William Emerison Six <billsix@gmail.com>, 2026-12-14):
+mipmapping is **off by default** and stays optional through a checkbox in the ImGui
+window.
 
-**Priority:** 3
+- `src/main.c`: `bool do_mipmapping = false;`.
+- `src/gui.cpp`: the "Mipmapping" checkbox moved out of the "Rendering Suppression" tab
+  (it suppresses nothing) into its own "Texture Filtering" tab, with a line saying what
+  it does. Escape opens the window.
+- `tasks/reference/mipmapping-feasibility.md` and
+  `tasks/reference/architecture-overview.md` state the new default and tab.
 
-**Difficulty:** 1
-
-**Started:** 2026-08-27 (William Emerison Six <billsix@gmail.com>)
-
-## BLUF
-
-Mipmapping is implemented in the OpenGL backend and switchable at run time. Decide by
-eye whether it stays on by default, goes off by default, or is removed. Done means the
-default in `src/main.c` (`bool do_mipmapping`) matches the decision.
-
-## Context
-
-- The implementation and its limits: `tasks/reference/mipmapping-feasibility.md` and the
-  done-record `tasks/archive/2026/12/14/implement-mipmapping-texture-array.md`.
-- The plan for this task was a headless experiment ladder (nearest-mip, trilinear, then
-  the texture array). That was overtaken on 2026-12-14, when the maintainer asked for
-  the texture-array version directly. A headless comparison from that night is
-  `build/shots/compare-far.png` (gitignored; off on top, on below).
-- To compare in the game: `make run` (or `make shell`, then `craft`), press Escape, open
-  the "Rendering Suppression" tab, toggle "Mipmapping". Up close nothing changes
-  (magnification stays nearest); the difference is in distant blocks and grazing ground.
-
-## Decision
-
-William Emerison Six <billsix@gmail.com>, 2026-12-14: mipmapping is **off by default**,
-and stays optional through a checkbox in the ImGui window.
-
-## Open questions (answered)
-
-1. With mipmapping on, distant blocks are smoother and shimmer less, at the cost of some
-   crispness and slightly thinner distant foliage. Keep it on by default (recommended:
-   the near view is unchanged), default it off, or remove it?
+Checks: the clang and gcc builds pass the `-Werror` gate. A headless frame at the
+default matches the earlier mipmapping-off frame except for 23 pixels (the fps counter),
+and differs from the mipmapping-on frame by about 8,800 pixels at distance. In that run
+the ImGui sample windows ("Hello, world!" and the Dear ImGui demo, both open by default)
+covered Craft's own panel, so the tab itself was not seen in the screenshot.

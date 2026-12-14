@@ -94,8 +94,14 @@ void gui_show_demo_window() {
       }
       ImGui::Checkbox("Render Crosshairs", &do_render_crosshairs);
       ImGui::Checkbox("Amient Occlusion", &enable_ambient_occlusion);
-      ImGui::Checkbox("Mipmapping", &do_mipmapping);
 
+      ImGui::EndTabItem();
+    }
+    if (ImGui::BeginTabItem("Texture Filtering")) {
+      ImGui::Checkbox("Mipmapping", &do_mipmapping);
+      ImGui::TextWrapped(
+          "Smooths distant blocks and stops them shimmering, at the cost of "
+          "some crispness. Blocks up close look the same either way.");
       ImGui::EndTabItem();
     }
     ImGui::EndTabBar();
