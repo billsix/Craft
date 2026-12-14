@@ -1,12 +1,8 @@
 # Vulkan renderer for the game
 
-**Status:** blocked
+**Status:** in progress (branch `mipmapping-off-and-glslc`)
 
 **Priority:** 6
-
-**Blocked on:** Open question 1 (how shaders become SPIR-V).
-
-**Recheck:** the question is answered in this doc.
 
 **Difficulty:** 8
 
@@ -35,7 +31,8 @@ a `-Dvulkan=true` build plays like the OpenGL one.
   with `VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation`; `xdotool key Escape` opens the
   overlay. Without a window manager `xdotool windowquit` does not close a GLFW window,
   so the shutdown path has not run headless.
-- SPIR-V needs `glslc` or `glslangValidator`, neither in the image (Open question 1).
+- SPIR-V comes from `glslc`, added to the image; Meson compiles the shaders (Open
+  question 1).
 
 ## Progress
 
@@ -63,8 +60,7 @@ a `-Dvulkan=true` build plays like the OpenGL one.
    inside the `-Werror` gate.
 2. [x] Open a window and clear it each frame, the ImGui overlay drawn on top.
 3. [x] One backend contract, `src/gfx.h`, instead of an `#ifdef` per call.
-4. [ ] Sky: SPIR-V for `sky_*`, a pipeline, the sky sphere and texture. Blocked on Open
-   question 1.
+4. [ ] Sky: SPIR-V for `sky_*`, a pipeline, the sky sphere and texture.
 5. [ ] Blocks: the `block_*` pipeline with depth, per-chunk vertex buffers, the atlas.
 6. [ ] The rest: signs, players, text, item preview, wireframe, crosshair (logic op;
    Vulkan needs the `logicOp` device feature, else an inverting blend).
@@ -77,7 +73,12 @@ a `-Dvulkan=true` build plays like the OpenGL one.
 9. [ ] Exercise the shutdown path (`gui_cleanup`, `gfx_shutdown`) under the validation
    layer: a window manager in the headless harness, or a quit key.
 
-## Open questions
+## Decisions
+
+- Open question 1 (William Emerison Six <billsix@gmail.com>, 2026-12-14): `glslc` in the
+  image, the shaders compiled to SPIR-V by Meson at build time.
+
+## Open questions (answered)
 
 1. Shader compilation: add `glslc` to the image (build-time SPIR-V), or link
    `libshaderc` and compile at run time? Recommendation: `glslc` in the image, shaders

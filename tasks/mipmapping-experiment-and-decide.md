@@ -1,16 +1,12 @@
 # Mipmapping: look at it in the game and choose the default
 
-**Status:** blocked
+**Status:** in progress (decided; branch `mipmapping-off-and-glslc`)
 
-**Priority:** 5
+**Priority:** 3
 
 **Difficulty:** 1
 
 **Started:** 2026-08-27 (William Emerison Six <billsix@gmail.com>)
-
-**Blocked on:** the maintainer looking at the mipmapped blocks in the running game.
-
-**Recheck:** the answer to Open question 1 is recorded in this doc.
 
 ## BLUF
 
@@ -30,7 +26,12 @@ default in `src/main.c` (`bool do_mipmapping`) matches the decision.
   the "Rendering Suppression" tab, toggle "Mipmapping". Up close nothing changes
   (magnification stays nearest); the difference is in distant blocks and grazing ground.
 
-## Open questions
+## Decision
+
+William Emerison Six <billsix@gmail.com>, 2026-12-14: mipmapping is **off by default**,
+and stays optional through a checkbox in the ImGui window.
+
+## Open questions (answered)
 
 1. With mipmapping on, distant blocks are smoother and shimmer less, at the cost of some
    crispness and slightly thinner distant foliage. Keep it on by default (recommended:
