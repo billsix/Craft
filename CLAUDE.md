@@ -69,7 +69,7 @@ Craft/
 ├── buildRelease.bat
 ├── src/                  # FIRST-PARTY code (config.h.in for CMake, config.h.meson.in for Meson)
 ├── deps/                 # VENDORED third-party libs (see Dependencies)
-├── shaders/              # GLSL: block/line/sky/text × vertex/fragment
+├── shaders/              # GLSL: block/line/sky/text × vertex/fragment; vulkan/ for Vulkan
 ├── textures/             # PNG atlases: texture, font, sign, sky
 ├── server.py world.py builder.py   # Python multiplayer server + tooling
 └── tasks/                # task docs (the convention below)
@@ -98,7 +98,8 @@ Craft/
 | `main.c` (~2900 lines) | the whole game (see below) |
 | `gfx.h` | the backend contract (`gfx_*`) that `main.c` draws through |
 | `gl_render.c` | OpenGL 3.3 core-profile backend |
-| `vulkan_render.{c,h}` | Vulkan backend — clears and draws the ImGui overlay, no game drawing yet; **WIP, see `tasks/vulkan-renderer.md`** |
+| `vulkan_render.{c,h}` | Vulkan backend — draws the sky, the blocks and the ImGui overlay; the rest is WIP, **see `tasks/vulkan-renderer.md`** |
+| `block_texture.{c,h}` | builds the block texture's layers and mip levels for both backends |
 | `gui.cpp` / `gui.h` | Dear ImGui lifecycle (C-callable via `BEGIN/END_C_DECL`) |
 | `gui-gl.cpp` / `gui-vulkan.cpp` | ImGui platform/renderer backend glue |
 | `client.c` | multiplayer client: socket send/recv, line protocol |
@@ -115,9 +116,9 @@ not the generated `config.h`.
 `main.c` draws only through `src/gfx.h`; the build compiles exactly one backend that
 defines it (`gl_render.c` / `vulkan_render.c`, with matching `gui-gl.cpp` /
 `gui-vulkan.cpp`), so there is no `#ifdef` per call. OpenGL is complete and the default;
-Vulkan clears and draws the overlay only (see Status). Deep mechanics — the seam, draw
-paths, the `main.c` event-loop walkthrough, the chunk/threading pipeline, and the Python
-multiplayer stack — live in **`tasks/reference/architecture-overview.md`**.
+Vulkan draws the sky, the blocks and the overlay (see Status). Deep mechanics — the
+seam, draw paths, the `main.c` event-loop walkthrough, the chunk/threading pipeline, and
+the Python multiplayer stack — live in **`tasks/reference/architecture-overview.md`**.
 
 ## Build / run
 

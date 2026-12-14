@@ -38,8 +38,10 @@ they are:
 - **Cloud detection** (`color == vec3(1.0)`) still works per texel: averages of pure
   white stay exactly white.
 - **Not covered:** `sign.png` stays `GL_NEAREST` without mips (sign text is read up
-  close); the Vulkan backend has no textures yet (`tasks/vulkan-renderer.md`). Alpha
-  testing thins foliage a little at distance, the usual cost of alpha-tested mips.
+  close). The Vulkan backend uploads the same layers and levels (built by
+  `src/block_texture.c`) and picks a nearest or a trilinear, anisotropic sampler by
+  `do_mipmapping` through one of two descriptor sets. Alpha testing thins foliage a
+  little at distance, the usual cost of alpha-tested mips.
 
 The analysis below explains why the array and the alpha were needed; it describes the
 code before 2026-12-14.

@@ -31,6 +31,21 @@ if(ENABLE_VULKAN_RENDERER)
     src/vulkan_render.c
     src/gui-vulkan.cpp
     )
+  # Each Vulkan shader compiled to SPIR-V as a C array initializer
+  # (shaders/vulkan/sky.vert -> sky_vert.spv.h), which vulkan_render.c
+  # includes, so the binary carries its shaders.
+  find_program(GLSLC glslc REQUIRED)
+  foreach(shader sky.vert sky.frag block.vert block.frag)
+    string(REPLACE "." "_" shader_name ${shader})
+    set(spirv_header ${CMAKE_CURRENT_BINARY_DIR}/${shader_name}.spv.h)
+    add_custom_command(
+      OUTPUT ${spirv_header}
+      COMMAND ${GLSLC} -mfmt=c -o ${spirv_header}
+              ${CMAKE_CURRENT_SOURCE_DIR}/shaders/vulkan/${shader}
+      DEPENDS shaders/vulkan/${shader} shaders/vulkan/constants.glsl)
+    list(APPEND IMGUI_RENDERERS ${spirv_header})
+  endforeach()
+  include_directories(${CMAKE_CURRENT_BINARY_DIR})
 endif()
 
 
@@ -39,6 +54,8 @@ endif()
 set(SOURCE_FILES
   src/auth.c
   src/auth.h
+  src/block_texture.c
+  src/block_texture.h
   src/client.c
   src/client.h
   src/cube.c
