@@ -30,18 +30,8 @@
 
 #include "config.h"
 
-#ifdef ENABLE_VULKAN_RENDERER
-
 #define GLFW_INCLUDE_NONE
-#define GLFW_INCLUDE_VULKAN
-
 #include <GLFW/glfw3.h>
-
-#include <vulkan/vulkan.h>
-
-#else
-#include <GLFW/glfw3.h>
-#endif
 
 #include "tinycthread.h"
 
@@ -55,15 +45,13 @@
 #include "client.h"
 #include "cube.h"
 #include "db.h"
-#include "gl_render.h"
 #include "item.h"
 #include "matrix.h"
 #include "noise.h"
 #include "util.h"
 
+#include "gfx.h"
 #include "gui.h"
-
-#include "vulkan_render.h"
 
 #include "world.h"
 #include <curl/curl.h>
@@ -131,20 +119,16 @@ void get_sight_vector(float rx, float ry, float* vx, float* vy, float* vz) {
   *vz = sinf(rx - RADIANS(90)) * m;
 }
 
-static GLuint gen_sky_buffer(void) {
+static uint32_t gen_sky_buffer(void) {
   float data[12288];
   make_sphere(data, 1, 3);
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  return gl_gen_buffer(sizeof(data), data);
-#endif
+  return gfx_gen_buffer(sizeof(data), data);
 }
 
-GLuint gen_player_buffer(float x, float y, float z, float rx, float ry) {
+uint32_t gen_player_buffer(float x, float y, float z, float rx, float ry) {
   float* const data = malloc_faces(10, 6);
   make_player(data, x, y, z, rx, ry);
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  return gl_gen_faces(10, 6, data);
-#endif
+  return gfx_gen_faces(10, 6, data);
 }
 
 Player* find_player(int id) {
@@ -192,9 +176,7 @@ void update_player(Player* player,
     positionAndOrientation->z = z;
     positionAndOrientation->rx = rx;
     positionAndOrientation->ry = ry;
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-    gl_del_buffer(player->buffer);
-#endif
+    gfx_del_buffer(player->buffer);
     player->buffer = gen_player_buffer(positionAndOrientation->x,
                                        positionAndOrientation->y,
                                        positionAndOrientation->z,
@@ -897,10 +879,8 @@ void generate_chunk(Chunk* const chunk, const WorkerItem* const item) {
   chunk->miny = item->miny;
   chunk->maxy = item->maxy;
   chunk->faces = item->faces;
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  gl_del_buffer(chunk->buffer);
-  chunk->buffer = gl_gen_faces(10, item->faces, item->data);
-#endif
+  gfx_del_buffer(chunk->buffer);
+  chunk->buffer = gfx_gen_faces(10, item->faces, item->data);
 
   // generate sign buffer
   const SignList* const signs = &chunk->signs;
@@ -921,10 +901,8 @@ void generate_chunk(Chunk* const chunk, const WorkerItem* const item) {
         _gen_sign_buffer(data + faces * 30, e->x, e->y, e->z, e->face, e->text);
   }
 
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  gl_del_buffer(chunk->sign_buffer);
-  chunk->sign_buffer = gl_gen_faces(5, faces, data);
-#endif
+  gfx_del_buffer(chunk->sign_buffer);
+  chunk->sign_buffer = gfx_gen_faces(5, faces, data);
   chunk->sign_faces = faces;
 }
 
@@ -1044,10 +1022,8 @@ static void delete_chunks(void) {
       map_free(&chunk->map);
       map_free(&chunk->lights);
       sign_list_free(&chunk->signs);
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-      gl_del_buffer(chunk->buffer);
-      gl_del_buffer(chunk->sign_buffer);
-#endif
+      gfx_del_buffer(chunk->buffer);
+      gfx_del_buffer(chunk->sign_buffer);
       const Chunk* const other_chunk = g->chunks + (--count);
       memcpy(chunk, other_chunk, sizeof(Chunk));
     }
@@ -1061,10 +1037,8 @@ static void delete_all_chunks(void) {
     map_free(&chunk->map);
     map_free(&chunk->lights);
     sign_list_free(&chunk->signs);
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-    gl_del_buffer(chunk->buffer);
-    gl_del_buffer(chunk->sign_buffer);
-#endif
+    gfx_del_buffer(chunk->buffer);
+    gfx_del_buffer(chunk->sign_buffer);
   }
   g->chunk_count = 0;
 }
@@ -1461,9 +1435,7 @@ int render_chunks(const Player* player) {
   float planes[6][4];
   frustum_planes(planes, g->render_radius, matrix);
 
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  gl_setup_render_chunks(matrix, positionAndOrientation, light);
-#endif
+  gfx_setup_render_chunks(matrix, positionAndOrientation, light);
 
   // N.B.
   // To See what a chunk is, change this loop to
@@ -1484,19 +1456,15 @@ int render_chunks(const Player* player) {
       continue;
     }
 
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-    gl_render_chunk(chunk);
-#endif
+    gfx_render_chunk(chunk);
 
     result += chunk->faces;
   }
   return result;
 }
 
-void draw_triangles_3d_text(GLuint buffer, int count) {
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  gl_draw_triangles_3d_text(buffer, count);
-#endif
+void draw_triangles_3d_text(uint32_t buffer, int count) {
+  gfx_draw_triangles_3d_text(buffer, count);
 }
 
 void render_signs(const Player* player) {
@@ -1519,9 +1487,7 @@ void render_signs(const Player* player) {
   float planes[6][4];
   frustum_planes(planes, g->render_radius, matrix);
 
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  gl_setup_render_signs(matrix);
-#endif
+  gfx_setup_render_signs(matrix);
 
   for (int i = 0; i < g->chunk_count; i++) {
     const Chunk* const chunk = g->chunks + i;
@@ -1531,9 +1497,7 @@ void render_signs(const Player* player) {
     if (!chunk_visible(planes, chunk->p, chunk->q, chunk->miny, chunk->maxy)) {
       continue;
     }
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-    gl_render_signs(chunk);
-#endif
+    gfx_render_signs(chunk);
   }
 }
 
@@ -1560,9 +1524,7 @@ static void render_sign(const Player* player) {
                 g->ortho,
                 g->render_radius);
 
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  gl_render_sign(matrix, x, y, z, face);
-#endif
+  gfx_render_sign(matrix, x, y, z, face);
 }
 
 void render_players(const Player* player) {
@@ -1581,9 +1543,7 @@ void render_players(const Player* player) {
                 g->ortho,
                 g->render_radius);
 
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  gl_setup_render_players(matrix, positionAndOrientation);
-#endif
+  gfx_setup_render_players(matrix, positionAndOrientation);
 
   for (int i = 0; i < g->player_count; i++) {
     const Player* const other_player = g->players + i;
@@ -1592,14 +1552,12 @@ void render_players(const Player* player) {
       if (other_player->buffer == 0) {
         continue;
       }
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-      gl_render_player(other_player);
-#endif
+      gfx_render_player(other_player);
     }
   }
 }
 
-void render_sky(const Player* player, GLuint buffer) {
+void render_sky(const Player* player, uint32_t buffer) {
   const PositionAndOrientation* const positionAndOrientation =
       &player->positionAndOrientation;
   float matrix[16];
@@ -1615,15 +1573,11 @@ void render_sky(const Player* player, GLuint buffer) {
                 0,
                 g->render_radius);
 
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  gl_render_sky(buffer, matrix);
-#endif
+  gfx_render_sky(buffer, matrix);
 }
 
-void draw_lines(GLuint buffer, int components, int count) {
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  gl_draw_lines(buffer, components, count);
-#endif
+void draw_lines(uint32_t buffer, int components, int count) {
+  gfx_draw_lines(buffer, components, count);
 }
 
 static void render_wireframe(const Player* player) {
@@ -1652,9 +1606,7 @@ static void render_wireframe(const Player* player) {
                     &hy,
                     &hz);
   if (is_obstacle(hw)) {
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-    gl_render_wireframe(matrix, hx, hy, hz);
-#endif
+    gfx_render_wireframe(matrix, hx, hy, hz);
   }
 }
 
@@ -1665,9 +1617,7 @@ void render_text(int justify, float x, float y, float n, const char* text) {
 
   float matrix[16];
   set_matrix_2d(matrix, g->width, g->height);
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  gl_render_text(matrix, justify, x, y, n, text);
-#endif
+  gfx_render_text(matrix, justify, x, y, n, text);
 }
 
 void add_message(const char* text) {
@@ -2498,9 +2448,7 @@ static void parse_buffer(char* buffer) {
       Player* const player = find_player(pid);
       if (player) {
         int count = g->player_count;
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-        gl_del_buffer(player->buffer);
-#endif
+        gfx_del_buffer(player->buffer);
         const Player* const other_player = g->players + (--count);
         memcpy(player, other_player, sizeof(Player));
         g->player_count = count;
@@ -2586,21 +2534,6 @@ static int initialize_craft(int argc, char** argv) {
   }
   // create window
   {
-#ifdef ENABLE_VULKAN_RENDERER
-    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    g->window = glfwCreateWindow(1280,
-                                 720,
-                                 "Dear ImGui GLFW+Vulkan example",
-                                 NULL,
-                                 NULL);
-
-    // Setup Vulkan
-    if (!glfwVulkanSupported()) {
-      printf("GLFW: Vulkan Not Supported\n");
-      return -1;
-    }
-#else
-    // initialize g->window
     int window_width = WINDOW_WIDTH;
     int window_height = WINDOW_HEIGHT;
     GLFWmonitor* monitor = NULL;
@@ -2611,17 +2544,26 @@ static int initialize_craft(int argc, char** argv) {
       window_width = modes[mode_count - 1].width;
       window_height = modes[mode_count - 1].height;
     }
+#ifdef ENABLE_VULKAN_RENDERER
+    // gfx_init creates the Vulkan surface; the window has no GL context.
+    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+    g->window =
+        glfwCreateWindow(window_width, window_height, "Craft", monitor, NULL);
+    if (!g->window) {
+      glfwTerminate();
+      return -1;
+    }
+#else
+    // An OpenGL 4.6 core context, else 3.3 core.
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
+    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
     g->window =
         glfwCreateWindow(window_width, window_height, "Craft", monitor, NULL);
     if (!g->window) {
       glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
       glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-      glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-      glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
       g->window =
           glfwCreateWindow(window_width, window_height, "Craft", monitor, NULL);
 
@@ -2632,21 +2574,15 @@ static int initialize_craft(int argc, char** argv) {
     }
 #endif
 
-    glfwMakeContextCurrent(g->window);
-    glfwSwapInterval(VSYNC);
     glfwSetInputMode(g->window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     glfwSetKeyCallback(g->window, on_key);
     glfwSetCharCallback(g->window, on_char);
     glfwSetMouseButtonCallback(g->window, on_mouse_button);
     glfwSetScrollCallback(g->window, on_scroll);
 
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-    if (-1 == gl_graphics_loader_init()) {
+    if (-1 == gfx_init()) {
       return -1;
     }
-    gl_initiliaze_global_state();
-    gl_initiliaze_textures();
-#endif
 
     // CHECK COMMAND LINE ARGUMENTS //
     if (argc == 2 || argc == 3) {
@@ -2724,7 +2660,7 @@ int main(int argc, char** argv) {
     double last_commit = glfwGetTime();
     double last_update = glfwGetTime();
 
-    GLuint sky_buffer = gen_sky_buffer();
+    uint32_t sky_buffer = gen_sky_buffer();
 
     Player* const me = g->players;
     PositionAndOrientation* const positionAndOrientation =
@@ -2766,9 +2702,7 @@ int main(int argc, char** argv) {
       }
 
       glfwGetFramebufferSize(g->window, &g->width, &g->height);
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-      gl_viewport(0, 0, g->width, g->height);
-#endif
+      gfx_viewport(0, 0, g->width, g->height);
 
       glfwPollEvents();
 
@@ -2828,9 +2762,7 @@ int main(int argc, char** argv) {
       g->observe1 = g->observe1 % g->player_count;
       g->observe2 = g->observe2 % g->player_count;
       delete_chunks();
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-      gl_del_buffer(me->buffer);
-#endif
+      gfx_del_buffer(me->buffer);
       me->buffer = gen_player_buffer(positionAndOrientation->x,
                                      positionAndOrientation->y,
                                      positionAndOrientation->z,
@@ -2870,16 +2802,13 @@ int main(int argc, char** argv) {
 
       // RENDER 3-D SCENE //
 
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-      gl_clear_color_buffer();
-      gl_clear_depth_buffer();
-#endif
+      gfx_begin_frame();
+      gfx_clear_color_buffer();
+      gfx_clear_depth_buffer();
       if (do_render_sky) {
         render_sky(player, sky_buffer);
       }
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-      gl_clear_depth_buffer();
-#endif
+      gfx_clear_depth_buffer();
       int face_count = 0;  // default value
       if (do_render_chunks) {
         face_count = render_chunks(player);
@@ -2894,31 +2823,23 @@ int main(int argc, char** argv) {
       }
 
       // RENDER HUD //
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-      gl_clear_depth_buffer();
-#endif
+      gfx_clear_depth_buffer();
       if (SHOW_CROSSHAIRS) {
         // render crosshairs
         float matrix[16];
         set_matrix_2d(matrix, g->width, g->height);
-        GLuint crosshair_buffer;
+        uint32_t crosshair_buffer;
         {
           // initialize crosshair_buffer
           const int x = g->width / 2, y = g->height / 2, p = 10 * g->scale;
           float data[] = {x, y - p, x, y + p, x - p, y, x + p, y};
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-          crosshair_buffer = gl_gen_buffer(sizeof(data), data);
-#endif
+          crosshair_buffer = gfx_gen_buffer(sizeof(data), data);
         }
 
         if (do_render_crosshairs) {
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-          gl_render_crosshairs(crosshair_buffer, matrix);
-#endif
+          gfx_render_crosshairs(crosshair_buffer, matrix);
         }
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-        gl_del_buffer(crosshair_buffer);
-#endif
+        gfx_del_buffer(crosshair_buffer);
       }
       if (SHOW_ITEM) {
         // render item
@@ -2926,23 +2847,19 @@ int main(int argc, char** argv) {
         set_matrix_item(matrix, g->width, g->height, g->scale);
 
         if (do_render_item) {
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-          gl_render_item(matrix);
-#endif
+          gfx_render_item(matrix);
         }
 
         int w = items[g->item_index];
         if (is_plant(w)) {
-          GLuint plant_buffer;
+          uint32_t plant_buffer;
           {
             // initialize plant buffer
             const float x = 0, y = 0, z = 0, n = 0.5;
             float* const data = malloc_faces(10, 4);
             float ambient_occlusion = 0, light = 1;
             make_plant(data, ambient_occlusion, light, x, y, z, n, w, 45);
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-            plant_buffer = gl_gen_faces(10, 4, data);
-#endif
+            plant_buffer = gfx_gen_faces(10, 4, data);
           }
           // TODO -
           // make and initilize the VAO once at initilization time.
@@ -2955,16 +2872,12 @@ int main(int argc, char** argv) {
           // draw plant
           if (plant_buffer != 0) {
             if (do_render_plant) {
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-              gl_render_plant(plant_buffer);
-#endif
+              gfx_render_plant(plant_buffer);
             }
           }
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-          gl_del_buffer(plant_buffer);
-#endif
+          gfx_del_buffer(plant_buffer);
         } else {
-          GLuint cube_buffer;
+          uint32_t cube_buffer;
           {
             // initilize cube_buffer
             const float x = 0, y = 0, z = 0, n = 0.5;
@@ -2990,21 +2903,15 @@ int main(int argc, char** argv) {
                       z,
                       n,
                       w);
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-            cube_buffer = gl_gen_faces(10, 6, data);
-#endif
+            cube_buffer = gfx_gen_faces(10, 6, data);
           }
           // draw cube buffer
           if (cube_buffer != 0) {
             if (do_render_cube) {
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-              gl_render_cube(cube_buffer);
-#endif
+              gfx_render_cube(cube_buffer);
             }
           }
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-          gl_del_buffer(cube_buffer);
-#endif
+          gfx_del_buffer(cube_buffer);
         }
       }
 
@@ -3068,14 +2975,12 @@ int main(int argc, char** argv) {
         int pw = 256 * g->scale, ph = 256 * g->scale, offset = 32 * g->scale,
             pad = 3 * g->scale, sw = pw + pad * 2, sh = ph + pad * 2;
 
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-        gl_enable_scissor_test();
-        gl_scissor(g->width - sw - offset + pad, offset - pad, sw, sh);
-        gl_clear_color_buffer();
-        gl_disable_scissor_test();
-        gl_clear_depth_buffer();
-        gl_viewport(g->width - pw - offset, offset, pw, ph);
-#endif
+        gfx_enable_scissor_test();
+        gfx_scissor(g->width - sw - offset + pad, offset - pad, sw, sh);
+        gfx_clear_color_buffer();
+        gfx_disable_scissor_test();
+        gfx_clear_depth_buffer();
+        gfx_viewport(g->width - pw - offset, offset, pw, ph);
 
         g->width = pw;
         g->height = ph;
@@ -3085,17 +2990,13 @@ int main(int argc, char** argv) {
         if (do_render_sky) {
           render_sky(player, sky_buffer);
         }
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-        gl_clear_depth_buffer();
-#endif
+        gfx_clear_depth_buffer();
         if (do_render_chunks) {
           render_chunks(player);
         }
         render_signs(player);
         render_players(player);
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-        gl_clear_depth_buffer();
-#endif
+        gfx_clear_depth_buffer();
         if (SHOW_PLAYER_NAMES) {
           render_text(ALIGN_CENTER, pw / 2, ts, ts, player->name);
         }
@@ -3106,7 +3007,7 @@ int main(int argc, char** argv) {
       }
 
       // SWAP AND POLL //
-      glfwSwapBuffers(g->window);
+      gfx_end_frame();
       if (glfwWindowShouldClose(g->window)) {
         running = 0;
         break;
@@ -3116,8 +3017,6 @@ int main(int argc, char** argv) {
         break;
       }
     }
-
-    gui_cleanup();
 
     // SHUTDOWN //
     db_save_state(positionAndOrientation->x,
@@ -3129,22 +3028,20 @@ int main(int argc, char** argv) {
     db_disable();
     client_stop();
     client_disable();
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-    gl_del_buffer(sky_buffer);
-#endif
+    gfx_del_buffer(sky_buffer);
     delete_all_chunks();
     // delete all players
     {
       for (int i = 0; i < g->player_count; i++) {
         const Player* const player = g->players + i;
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-        gl_del_buffer(player->buffer);
-#endif
+        gfx_del_buffer(player->buffer);
       }
       g->player_count = 0;
     }
   }
 
+  gui_cleanup();
+  gfx_shutdown();
   glfwDestroyWindow(g->window);
   glfwTerminate();
   curl_global_cleanup();

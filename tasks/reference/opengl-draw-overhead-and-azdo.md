@@ -8,12 +8,12 @@ facts verified. Companion to `tasks/reference/architecture-overview.md`.
 
 ## Current chunk draw path (verified)
 
-- **Uniforms/textures are hoisted (good):** `gl_setup_render_chunks`
+- **Uniforms/textures are hoisted (good):** `gfx_setup_render_chunks`
   (`gl_render.c:312-330`) binds the block program, sets all uniforms, and binds the
   block + sky textures **once** before the chunk loop.
 - **The VAO is hoisted (rung 1, done 2026-12-14):** `gl_initiliaze_global_state` creates
   one `chunk_vertex_array` and enables the 3 chunk attributes on it once. Per chunk,
-  `gl_render_chunk` binds that VAO and the chunk VBO, sets the 3
+  `gfx_render_chunk` binds that VAO and the chunk VBO, sets the 3
   `glVertexAttribPointer`s (stride `CHUNK_VERTEX_FLOATS` = 10: pos3/normal3/uv4-packed;
   a pointer records the bound buffer, so they stay per chunk on GL 3.3), and calls
   `glDrawArrays(GL_TRIANGLES, 0, chunk->faces * VERTICES_PER_FACE)`.
@@ -21,7 +21,7 @@ facts verified. Companion to `tasks/reference/architecture-overview.md`.
   At `render_radius` up to 24, the visible set is ~(2·24+1)² ≈ **2,400 chunks → ~2,400
   draw calls/frame**, each with 5 state calls (VAO and VBO bind, 3 attribute pointers).
   This is the driver overhead an AZDO path targets.
-- **Buffers:** one `GL_STATIC_DRAW` VBO per chunk (`gl_gen_buffer`,
+- **Buffers:** one `GL_STATIC_DRAW` VBO per chunk (`gfx_gen_buffer`,
   `gl_render.c:79-86`), regenerated when a chunk re-meshes. Context is **GL 4.6 core**
   (requested at `main.c:2380`, 3.3 fallback), so 4.x AZDO features are available;
   shaders are `#version 330`.
@@ -54,8 +54,8 @@ indirect-command buffer (first-vertex + count per chunk), with per-chunk transfo
 via an SSBO indexed by `gl_DrawID`. Collapses the per-chunk draw-call + state overhead
 into one call. **This is the "zero-overhead" the bullet asks about — and the biggest
 refactor:** it replaces the one-VBO-per-chunk model with arena allocation and touches
-`gl_gen_buffer`/`gl_render_chunk`/chunk lifecycle. Bindless textures are **not** needed
-(single atlas).
+`gfx_gen_buffer`/`gfx_render_chunk`/chunk lifecycle. Bindless textures are **not**
+needed (single atlas).
 
 ## "Optional build besides opengl33-core" — how it fits
 

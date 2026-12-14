@@ -1,8 +1,12 @@
 # Vulkan renderer for the game
 
-**Status:** in progress
+**Status:** blocked
 
 **Priority:** 6
+
+**Blocked on:** Open question 1 (how shaders become SPIR-V).
+
+**Recheck:** the question is answered in this doc.
 
 **Difficulty:** 8
 
@@ -18,31 +22,58 @@ a `-Dvulkan=true` build plays like the OpenGL one.
 
 ## Context
 
-- Read `tasks/reference/adding-a-graphics-backend.md` first: the seam is `#ifdef`s in
-  `main.c`, and the draw paths each milestone must cover.
-- `src/vulkan_render.c` is empty stubs. `src/gui-vulkan.cpp` brings up a Vulkan device,
-  swapchain and command buffers for the ImGui overlay, written against an older ImGui
-  Vulkan backend API.
-- The Vulkan build was broken on `master` as of 2026-12-14: `vulkan_render.h` pulls in
-  GL types through `gl_render.h`, and `gui-vulkan.cpp` calls
-  `ImGui_ImplVulkanH_CreateOrResizeWindow` and `ImGui_ImplVulkan_Init` with the
-  argument lists of an older ImGui.
-- Test headless in the `craft` image: Mesa's lavapipe under Xvfb (the image installs `vulkan-tools`; check that
-  `mesa-vulkan-drivers`, which provides lavapipe, is in it too). SPIR-V needs `glslc` or `glslangValidator`, not
-  in the image: add one to the image (a permanent dependency of this backend, so it needs
-  the maintainer's yes) or compile the shaders at run time with `libshaderc`.
+- Read `tasks/reference/adding-a-graphics-backend.md` first: the `gfx.h` contract, and
+  the draw paths each milestone must cover.
+- `src/vulkan_render.c` owns the instance, device, swapchain (recreated on resize),
+  depth buffer, render pass and two frames in flight; it clears each frame, honours the
+  scissor in `gfx_clear_*`, and keeps real host-visible vertex buffers with deferred
+  deletion. Every draw call records nothing yet. `src/gui-vulkan.cpp` draws the ImGui
+  overlay into its frame through `src/vulkan_render.h`.
+- Test headless in the `craft` image: Mesa lavapipe under Xvfb (`mesa-vulkan-drivers`
+  and `vulkan-tools` are in the image). For a check,
+  `dnf install vulkan-validation-layers xdotool` inside the throwaway container and run
+  with `VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation`; `xdotool key Escape` opens the
+  overlay. Without a window manager `xdotool windowquit` does not close a GLFW window,
+  so the shutdown path has not run headless.
+- SPIR-V needs `glslc` or `glslangValidator`, neither in the image (Open question 1).
+
+## Progress
+
+- **2026-12-14, milestones 1–3 (overnight batch, authorized by William Emerison Six
+  <billsix@gmail.com>):**
+  - The build was broken on `master`: `vulkan_render.h` pulled GL types through
+    `gl_render.h`, and `gui-vulkan.cpp` called the ImGui Vulkan API of an older release.
+    Now `-Dvulkan=true` builds under the `-Werror` gate with clang and gcc.
+  - `src/gfx.h` replaced the 43 `#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER` blocks in
+    `main.c` (codemod `tasks/adhoc/vulkan-renderer/gfx_seam.py`); `gl_render.h` is gone,
+    the GL helpers in `gl_render.c` are `static`.
+  - Fixes on the way: `gui_cleanup` ran inside the per-mode loop, so after switching
+    between online and offline the next frame used a destroyed ImGui context; it now
+    runs once at exit, followed by `gfx_shutdown`. The Vulkan window had a hard-coded
+    1280×720 size and the ImGui example title; it now uses `WINDOW_WIDTH`, `FULLSCREEN`
+    and "Craft" like the GL one.
+  - Verified: GL gated builds (clang, gcc), ASan and UBSan smoke, and a GL frame
+    matching the earlier ones (fps counter only); the Vulkan build run on lavapipe with
+    the validation layer printed no message, and the overlay drew (screenshot
+    `build/shots/vk.png`, gitignored).
 
 ## Plan
 
-1. [ ] The Vulkan build compiles and links, `vulkan_render.c` and `gui-vulkan.cpp`
-   inside the `-Werror` gate (their `NULL`s become `nullptr` in the C++).
-2. [ ] Open a window and clear it each frame, the ImGui overlay drawn on top.
-3. [ ] A dispatch layer so `main.c` calls one `render_*` API instead of `#ifdef` per
-   call (see the reference doc).
-4. [ ] Sky: SPIR-V for `sky_*`, a pipeline, the sky sphere and texture.
+1. [x] The Vulkan build compiles and links, `vulkan_render.c` and `gui-vulkan.cpp`
+   inside the `-Werror` gate.
+2. [x] Open a window and clear it each frame, the ImGui overlay drawn on top.
+3. [x] One backend contract, `src/gfx.h`, instead of an `#ifdef` per call.
+4. [ ] Sky: SPIR-V for `sky_*`, a pipeline, the sky sphere and texture. Blocked on Open
+   question 1.
 5. [ ] Blocks: the `block_*` pipeline with depth, per-chunk vertex buffers, the atlas.
-6. [ ] The rest: signs, players, text, item preview, wireframe, crosshair (logic op).
-7. [ ] Mipmapping parity with the GL backend (`tasks/implement-mipmapping-texture-array.md`).
+6. [ ] The rest: signs, players, text, item preview, wireframe, crosshair (logic op;
+   Vulkan needs the `logicOp` device feature, else an inverting blend).
+7. [ ] Mipmapping parity with the GL backend
+   (`tasks/implement-mipmapping-texture-array.md`).
+8. [ ] Sub-allocate vertex buffers: one `vkAllocateMemory` per buffer hits
+   `maxMemoryAllocationCount` (4096 on many drivers) with thousands of chunks.
+9. [ ] Exercise the shutdown path (`gui_cleanup`, `gfx_shutdown`) under the validation
+   layer: a window manager in the headless harness, or a quit key.
 
 ## Open questions
 

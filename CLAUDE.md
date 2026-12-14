@@ -96,8 +96,9 @@ Craft/
 | File | Responsibility |
 | -- | -- |
 | `main.c` (~2900 lines) | the whole game (see below) |
-| `gl_render.{c,h}` | OpenGL 3.3 core-profile backend (`gl_*` API) |
-| `vulkan_render.{c,h}` | Vulkan backend (`vulkan_*` API) — **WIP, see `tasks/vulkan-renderer.md`** |
+| `gfx.h` | the backend contract (`gfx_*`) that `main.c` draws through |
+| `gl_render.c` | OpenGL 3.3 core-profile backend |
+| `vulkan_render.{c,h}` | Vulkan backend — clears and draws the ImGui overlay, no game drawing yet; **WIP, see `tasks/vulkan-renderer.md`** |
 | `gui.cpp` / `gui.h` | Dear ImGui lifecycle (C-callable via `BEGIN/END_C_DECL`) |
 | `gui-gl.cpp` / `gui-vulkan.cpp` | ImGui platform/renderer backend glue |
 | `client.c` | multiplayer client: socket send/recv, line protocol |
@@ -111,12 +112,12 @@ not the generated `config.h`.
 
 ### The render-backend abstraction (this fork's core idea)
 
-`main.c` is written against a backend-agnostic API; CMake compiles exactly one backend
-(`gl_render.c` / `vulkan_render.c`, with matching `gui-gl.cpp` / `gui-vulkan.cpp`).
-OpenGL is complete and the default; Vulkan is a scaffold (see Status). Deep mechanics —
-the 30-function seam, draw paths, the `main.c` event-loop walkthrough, the
-chunk/threading pipeline, and the Python multiplayer stack — live in
-**`tasks/reference/architecture-overview.md`**.
+`main.c` draws only through `src/gfx.h`; the build compiles exactly one backend that
+defines it (`gl_render.c` / `vulkan_render.c`, with matching `gui-gl.cpp` /
+`gui-vulkan.cpp`), so there is no `#ifdef` per call. OpenGL is complete and the default;
+Vulkan clears and draws the overlay only (see Status). Deep mechanics — the seam, draw
+paths, the `main.c` event-loop walkthrough, the chunk/threading pipeline, and the Python
+multiplayer stack — live in **`tasks/reference/architecture-overview.md`**.
 
 ## Build / run
 

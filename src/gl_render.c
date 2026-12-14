@@ -50,7 +50,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "gl_render.h"
+#include "gfx.h"
 
 // TEXTURE ids
 uint32_t texture, font, sky, sign;
@@ -73,42 +73,42 @@ enum {
 // creates it and enables the chunk attributes on it once.
 static GLuint chunk_vertex_array;
 
-void gl_viewport(GLint x_min, GLint y_min, GLsizei x_width, GLsizei y_width) {
+void gfx_viewport(int x_min, int y_min, int x_width, int y_width) {
   glViewport(x_min, y_min, x_width, y_width);
 }
 
-void gl_clear_depth_buffer(void) { glClear(GL_DEPTH_BUFFER_BIT); }
+void gfx_clear_depth_buffer(void) { glClear(GL_DEPTH_BUFFER_BIT); }
 
-void gl_clear_color_buffer(void) { glClear(GL_COLOR_BUFFER_BIT); }
+void gfx_clear_color_buffer(void) { glClear(GL_COLOR_BUFFER_BIT); }
 
-void gl_enable_scissor_test(void) { glEnable(GL_SCISSOR_TEST); }
+void gfx_enable_scissor_test(void) { glEnable(GL_SCISSOR_TEST); }
 
-void gl_disable_scissor_test(void) { glDisable(GL_SCISSOR_TEST); }
+void gfx_disable_scissor_test(void) { glDisable(GL_SCISSOR_TEST); }
 
-void gl_scissor(GLint x_min, GLint y_min, GLsizei x_width, GLsizei y_height) {
+void gfx_scissor(int x_min, int y_min, int x_width, int y_height) {
   glScissor(x_min, y_min, x_width, y_height);
 }
 
-GLuint gl_gen_buffer(GLsizei size, const float* const data) {
+uint32_t gfx_gen_buffer(size_t size, const float* const data) {
   GLuint buffer;
   glGenBuffers(1, &buffer);
   glBindBuffer(GL_ARRAY_BUFFER, buffer);
-  glBufferData(GL_ARRAY_BUFFER, size, data, GL_STATIC_DRAW);
+  glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)size, data, GL_STATIC_DRAW);
   glBindBuffer(GL_ARRAY_BUFFER, 0);
   return buffer;
 }
 
-void gl_del_buffer(GLuint buffer) { glDeleteBuffers(1, &buffer); }
+void gfx_del_buffer(uint32_t buffer) { glDeleteBuffers(1, &buffer); }
 
-GLuint gl_gen_faces(int components, int faces, float* data) {
-  GLuint buffer = gl_gen_buffer(
-      (GLsizei)(sizeof(float) * 6 * (size_t)components * (size_t)faces),
-      data);
+uint32_t gfx_gen_faces(int components, int faces, float* data) {
+  const uint32_t buffer =
+      gfx_gen_buffer(sizeof(float) * 6 * (size_t)components * (size_t)faces,
+                     data);
   free(data);
   return buffer;
 }
 
-GLuint gl_make_shader(GLenum type, const char* const source) {
+static GLuint gl_make_shader(GLenum type, const char* const source) {
   GLuint shader = glCreateShader(type);
   glShaderSource(shader, 1, &source, NULL);
   glCompileShader(shader);
@@ -126,14 +126,14 @@ GLuint gl_make_shader(GLenum type, const char* const source) {
   return shader;
 }
 
-GLuint gl_load_shader(GLenum type, const char* const path) {
+static GLuint gl_load_shader(GLenum type, const char* const path) {
   char* const data = load_file(path);
   GLuint result = gl_make_shader(type, data);
   free(data);
   return result;
 }
 
-GLuint gl_make_program(GLuint shader1, GLuint shader2) {
+static GLuint gl_make_program(GLuint shader1, GLuint shader2) {
   GLuint program = glCreateProgram();
   glAttachShader(program, shader1);
   glAttachShader(program, shader2);
@@ -155,14 +155,14 @@ GLuint gl_make_program(GLuint shader1, GLuint shader2) {
   return program;
 }
 
-GLuint gl_load_program(const char* path1, const char* path2) {
+static GLuint gl_load_program(const char* path1, const char* path2) {
   GLuint shader1 = gl_load_shader(GL_VERTEX_SHADER, path1),
          shader2 = gl_load_shader(GL_FRAGMENT_SHADER, path2),
          program = gl_make_program(shader1, shader2);
   return program;
 }
 
-void gl_load_png_texture(const char* const file_name) {
+static void gl_load_png_texture(const char* const file_name) {
   unsigned int error;
   unsigned char* data;
   unsigned int width, height;
@@ -232,7 +232,7 @@ void GLAPIENTRY GLMessageCallback(GLenum source,
           message);
 }
 
-int gl_graphics_loader_init(void) {
+static int gl_graphics_loader_init(void) {
   int return_code = -1;  // error
   if (gl3wInit()) {
     goto exit;
@@ -259,7 +259,7 @@ exit:
   return return_code;
 }
 
-void gl_initiliaze_global_state(void) {
+static void gl_initiliaze_global_state(void) {
   glEnable(GL_CULL_FACE);
   glEnable(GL_DEPTH_TEST);
   glLogicOp(GL_INVERT);
@@ -322,7 +322,7 @@ void gl_initiliaze_global_state(void) {
   glBindVertexArray(0);
 }
 
-void gl_initiliaze_textures(void) {
+static void gl_initiliaze_textures(void) {
 #define TEXTURE_DIR RESOURCE_PATH "/textures/"
   glActiveTexture(GL_TEXTURE0);
   // LOAD TEXTURES //
@@ -353,7 +353,25 @@ void gl_initiliaze_textures(void) {
   gl_load_png_texture(TEXTURE_DIR "sign.png");
 }
 
-void gl_setup_render_chunks(
+int gfx_init(void) {
+  glfwMakeContextCurrent(g->window);
+  glfwSwapInterval(VSYNC);
+  if (-1 == gl_graphics_loader_init()) {
+    return -1;
+  }
+  gl_initiliaze_global_state();
+  gl_initiliaze_textures();
+  return 0;
+}
+
+// The GL objects go with the context when main.c destroys the window.
+void gfx_shutdown(void) {}
+
+void gfx_begin_frame(void) {}
+
+void gfx_end_frame(void) { glfwSwapBuffers(g->window); }
+
+void gfx_setup_render_chunks(
     const float* const matrix,
     const PositionAndOrientation* const positionAndOrientation,
     float light) {
@@ -376,7 +394,7 @@ void gl_setup_render_chunks(
   glUniform1f(block_attrib.timer, time_of_day());
 }
 
-void gl_render_chunk(const Chunk* const chunk) {
+void gfx_render_chunk(const Chunk* const chunk) {
   // Each attribute pointer records the buffer bound when it is set, so the
   // pointers are set per chunk while the vertex array itself is reused.
   const GLsizei stride = sizeof(float) * CHUNK_VERTEX_FLOATS;
@@ -405,7 +423,7 @@ void gl_render_chunk(const Chunk* const chunk) {
   glBindVertexArray(0);
 }
 
-void gl_draw_triangles_3d_text(GLuint buffer, int count) {
+void gfx_draw_triangles_3d_text(uint32_t buffer, int count) {
   GLuint vertexArrayID;
   glGenVertexArrays(1, &vertexArrayID);
   glBindVertexArray(vertexArrayID);
@@ -433,7 +451,7 @@ void gl_draw_triangles_3d_text(GLuint buffer, int count) {
   glDeleteVertexArrays(1, &vertexArrayID);
 }
 
-void gl_setup_render_signs(const float* const matrix) {
+void gfx_setup_render_signs(const float* const matrix) {
   glUseProgram(text_attrib.program);
   glUniformMatrix4fv(text_attrib.matrix, 1, GL_FALSE, matrix);
   glActiveTexture(GL_TEXTURE0);
@@ -444,7 +462,7 @@ void gl_setup_render_signs(const float* const matrix) {
   glUniform1i(text_attrib.is_sign, 1);
 }
 
-void gl_render_signs(const Chunk* const chunk) {
+void gfx_render_signs(const Chunk* const chunk) {
   // draw signs
   glEnable(GL_POLYGON_OFFSET_FILL);
   glPolygonOffset(-8, -1024);
@@ -452,12 +470,12 @@ void gl_render_signs(const Chunk* const chunk) {
   //  figure out why sign_buffer can ever
   //  be 0
   if (chunk->sign_buffer != 0) {
-    gl_draw_triangles_3d_text(chunk->sign_buffer, chunk->sign_faces * 6);
+    gfx_draw_triangles_3d_text(chunk->sign_buffer, chunk->sign_faces * 6);
   }
   glDisable(GL_POLYGON_OFFSET_FILL);
 }
 
-void gl_render_sign(const float* const matrix, int x, int y, int z, int face) {
+void gfx_render_sign(const float* const matrix, int x, int y, int z, int face) {
   glUseProgram(text_attrib.program);
   glUniformMatrix4fv(text_attrib.matrix, 1, GL_FALSE, matrix);
   glActiveTexture(GL_TEXTURE0);
@@ -471,18 +489,18 @@ void gl_render_sign(const float* const matrix, int x, int y, int z, int face) {
   text[MAX_SIGN_LENGTH - 1] = '\0';
   float* const data = malloc_faces(5, (int)strlen(text));
   int length = _gen_sign_buffer(data, (float)x, (float)y, (float)z, face, text);
-  GLuint buffer = gl_gen_faces(5, length, data);
+  GLuint buffer = gfx_gen_faces(5, length, data);
 
   // draw sign
   glEnable(GL_POLYGON_OFFSET_FILL);
   glPolygonOffset(-8, -1024);
-  gl_draw_triangles_3d_text(buffer, length * 6);
+  gfx_draw_triangles_3d_text(buffer, length * 6);
   glDisable(GL_POLYGON_OFFSET_FILL);
 
-  gl_del_buffer(buffer);
+  gfx_del_buffer(buffer);
 }
 
-void gl_setup_render_players(
+void gfx_setup_render_players(
     const float* const matrix,
     const PositionAndOrientation* const positionAndOrientation) {
   glUseProgram(block_attrib.program);
@@ -498,7 +516,7 @@ void gl_setup_render_players(
   glUniform1f(block_attrib.timer, time_of_day());
 }
 
-void gl_render_player(const Player* const other_player) {
+void gfx_render_player(const Player* const other_player) {
   // TODO -
   // make and initilize the VAO once at initilization time.
   // only thing that should happen here
@@ -541,7 +559,7 @@ void gl_render_player(const Player* const other_player) {
   glDeleteVertexArrays(1, &vertexArrayID);
 }
 
-void gl_render_sky(GLuint buffer, const float* const matrix) {
+void gfx_render_sky(uint32_t buffer, const float* const matrix) {
   glUseProgram(sky_attrib.program);
   glUniformMatrix4fv(sky_attrib.matrix, 1, GL_FALSE, matrix);
   glActiveTexture(GL_TEXTURE0);
@@ -607,7 +625,7 @@ void gl_render_sky(GLuint buffer, const float* const matrix) {
   glDeleteVertexArrays(1, &vertexArrayID);
 }
 
-void gl_draw_lines(GLuint buffer, int components, int count) {
+void gfx_draw_lines(uint32_t buffer, int components, int count) {
   GLuint vertexArrayID;
   glGenVertexArrays(1, &vertexArrayID);
   glBindVertexArray(vertexArrayID);
@@ -627,7 +645,7 @@ void gl_draw_lines(GLuint buffer, int components, int count) {
   glDeleteVertexArrays(1, &vertexArrayID);
 }
 
-void gl_render_wireframe(const float* const matrix, int hx, int hy, int hz) {
+void gfx_render_wireframe(const float* const matrix, int hx, int hy, int hz) {
   glUseProgram(line_attrib.program);
   glLineWidth(1);
   glEnable(GL_COLOR_LOGIC_OP);
@@ -637,19 +655,19 @@ void gl_render_wireframe(const float* const matrix, int hx, int hy, int hz) {
     // initilize wireframe_buffer
     float data[72];
     make_cube_wireframe(data, (float)hx, (float)hy, (float)hz, (float)0.53);
-    wireframe_buffer = gl_gen_buffer(sizeof(data), data);
+    wireframe_buffer = gfx_gen_buffer(sizeof(data), data);
   }
-  gl_draw_lines(wireframe_buffer, 3, 24);
-  gl_del_buffer(wireframe_buffer);
+  gfx_draw_lines(wireframe_buffer, 3, 24);
+  gfx_del_buffer(wireframe_buffer);
   glDisable(GL_COLOR_LOGIC_OP);
 }
 
-void gl_render_text(const float* const matrix,
-                    int justify,
-                    float x,
-                    float y,
-                    float n,
-                    const char* const text) {
+void gfx_render_text(const float* const matrix,
+                     int justify,
+                     float x,
+                     float y,
+                     float n,
+                     const char* const text) {
   glUseProgram(text_attrib.program);
   glUniformMatrix4fv(text_attrib.matrix, 1, GL_FALSE, matrix);
   glActiveTexture(GL_TEXTURE0);
@@ -667,7 +685,7 @@ void gl_render_text(const float* const matrix,
       make_character(data + i * 24, x, y, n / 2, n, text[i]);
       x += n;
     }
-    text_buffer = gl_gen_faces(4, length, data);
+    text_buffer = gfx_gen_faces(4, length, data);
   }
   // draw text
   glEnable(GL_BLEND);
@@ -701,10 +719,10 @@ void gl_render_text(const float* const matrix,
 
   glDisable(GL_BLEND);
 
-  gl_del_buffer(text_buffer);
+  gfx_del_buffer(text_buffer);
 }
 
-void gl_render_item(const float* const matrix) {
+void gfx_render_item(const float* const matrix) {
   glUseProgram(block_attrib.program);
   glUniformMatrix4fv(block_attrib.matrix, 1, GL_FALSE, matrix);
   glUniform3f(block_attrib.camera, 0, 0, 5);
@@ -715,7 +733,7 @@ void gl_render_item(const float* const matrix) {
   glUniform1f(block_attrib.timer, time_of_day());
 }
 
-void gl_render_plant(GLuint plant_buffer) {
+void gfx_render_plant(uint32_t plant_buffer) {
   GLuint vertexArrayID;
   glGenVertexArrays(1, &vertexArrayID);
   glBindVertexArray(vertexArrayID);
@@ -749,7 +767,7 @@ void gl_render_plant(GLuint plant_buffer) {
   glDeleteVertexArrays(1, &vertexArrayID);
 }
 
-void gl_render_cube(GLuint cube_buffer) {
+void gfx_render_cube(uint32_t cube_buffer) {
   // TODO -
   // make and initilize the VAO once at initilization time.
   // only thing that should happen here
@@ -791,7 +809,8 @@ void gl_render_cube(GLuint cube_buffer) {
   glDeleteVertexArrays(1, &vertexArrayID);
 }
 
-void gl_render_crosshairs(GLuint crosshair_buffer, const float* const matrix) {
+void gfx_render_crosshairs(uint32_t crosshair_buffer,
+                           const float* const matrix) {
   glUseProgram(line_attrib.program);
   // TODO -
   //  do something with this, remove it, etc
@@ -802,7 +821,7 @@ void gl_render_crosshairs(GLuint crosshair_buffer, const float* const matrix) {
   glEnable(GL_COLOR_LOGIC_OP);
   glUniformMatrix4fv(line_attrib.matrix, 1, GL_FALSE, matrix);
 
-  gl_draw_lines(crosshair_buffer, 2, 4);
+  gfx_draw_lines(crosshair_buffer, 2, 4);
   glDisable(GL_COLOR_LOGIC_OP);
 }
 

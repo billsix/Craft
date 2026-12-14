@@ -43,8 +43,6 @@
  * SOFTWARE.
  */
 
-#include "GL/gl3w.h"
-
 #include "tinycthread.h"
 
 #include <GLFW/glfw3.h>

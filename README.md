@@ -181,10 +181,10 @@ position/normal/UV and GLSL shaders. The simple models (cubes, planes) are gener
 code (`cube.c`); matrices come from `matrix.c`. Transparency in glass and plants is done
 by discarding magenta pixels in the fragment shader.
 
-In this fork all of the above is reached through a backend-agnostic API (`gl_render.h` /
-`vulkan_render.h`); `main.c` does not call OpenGL directly, so a second backend (Vulkan,
-eventually Metal) can be dropped in by implementing the same functions. Dear ImGui
-(`gui.cpp` + a per-backend glue file) draws the UI.
+In this fork all of the above is reached through a backend-agnostic API (`src/gfx.h`);
+`main.c` does not call OpenGL directly, so a second backend (Vulkan, eventually Metal)
+can be dropped in by implementing the same functions. Dear ImGui (`gui.cpp` + a
+per-backend glue file) draws the UI.
 
 #### Database
 

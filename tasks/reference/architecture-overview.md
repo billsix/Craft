@@ -117,21 +117,22 @@ and CMake compiles exactly one in.
 
 ## Rendering (`gl_render.c` 691, the live backend)
 
-- **The seam:** `gl_render.h` / `vulkan_render.h` are the **same 30-function contract**
-  (viewport/clear, buffer/shader/program/texture setup, `*_render_chunk`,
-  signs/players/sky/lines/text/…). Selection is two-level: the CMake option decides
-  which TU compiles, and each file's whole body is wrapped in `#ifdef ENABLE_*_RENDERER`
-  (`gl_render.c:25…691`, `vulkan_render.c:25…127`). `gui.cpp` (panel content) compiles
-  unconditionally; only the backend gui (`gui-gl.cpp`/`gui-vulkan.cpp`) is swapped.
+- **The seam:** `src/gfx.h` is the backend contract (init/shutdown, begin/end frame,
+  viewport/clear/scissor, buffers, one setup and draw call per kind of thing drawn), all
+  `gfx_*`. `gl_render.c` and `vulkan_render.c` each define the whole set and the build
+  links exactly one, so `main.c` has no `#ifdef` per call. Each backend file's body is
+  also wrapped in `#ifdef ENABLE_*_RENDERER`. `gui.cpp` (panel content) compiles
+  unconditionally; only the backend gui (`gui-gl.cpp`/`gui-vulkan.cpp`) is swapped. See
+  `tasks/reference/adding-a-graphics-backend.md`.
 - **GL path:** four shader programs — **block/line/text/sky** — loaded in
   `gl_initiliaze_global_state` (`:225-279`), attrib/uniform handles captured into the
   `Block_/Line_/Text_/Sky_Attributes` globals (`gl_render.c:58-61`; **these structs are
   declared in `main.h:199-238` and consumed here** — not dead, just declared far from
-  use). Buffers: `gl_gen_buffer` (`:79`) / `gl_gen_faces` (frees CPU data, `:90`).
-  Chunks share one VAO, `chunk_vertex_array`, made in `gl_initiliaze_global_state`;
-  `gl_render_chunk` binds it and the chunk VBO per draw. Draw paths: sky (`:477`), lines
-  (`:531`), wireframe (`:547`, logic-op invert), text (`:564`), signs (`:394`,
-  polygon-offset), players (`:446`), item/plant/cube (`:613`), crosshairs (`:676`).
+  use). Buffers: `gfx_gen_buffer` / `gfx_gen_faces` (frees CPU data). Chunks share one
+  VAO, `chunk_vertex_array`, made in `gl_initiliaze_global_state`; `gfx_render_chunk`
+  binds it and the chunk VBO per draw. Draw paths: sky (`:477`), lines (`:531`),
+  wireframe (`:547`, logic-op invert), text (`:564`), signs (`:394`, polygon-offset),
+  players (`:446`), item/plant/cube (`:613`), crosshairs (`:676`).
 - **Textures** (`gl_initiliaze_textures:281-310`): block atlas + sign use `GL_NEAREST`
   min/mag (`:287-288,307-308`); font + sky use `GL_LINEAR`; **no mipmaps anywhere** (no
   `glGenerateMipmap`) — see `tasks/mipmapping-investigation.md`. Upload via lodepng
@@ -269,10 +270,6 @@ the clang-format pre-commit hook.
 - **`client_sendall` (`client.c:61`)** passes `length` (not `length - count`) to `send`
   each iteration — wrong for a true partial send; harmless only because messages are
   small single packets.
-- **`db_worker_start`** — declared `()` (`db.h:53`) but defined `(char *path)`
-  (`db.c:499`); the arg is unused. K&R-style empty-paren decl hides the mismatch.
-- **`vulkan_viewport`** param order differs between header (`vulkan_render.h:26`) and
-  impl (`vulkan_render.c:51`) — latent, harmless while the body is a stub.
 - **`map_set(w==0)` on a missing key is a silent no-op** — "deleting" an absent block
   does nothing.
 - *Lower-confidence smells flagged during the read (not all independently verified):*
@@ -307,5 +304,5 @@ doc. Facts they carried that were not already captured above:
   `tasks/const-correctness-sweep.md` / `tasks/rename-generic-variables.md` (`cube.c` is
   the terse hotspot; const is already partial),
   `tasks/zero-overhead-opengl-investigation.md` (per-call VAO churn in
-  `gl_render_chunk`), `tasks/explain-threading-and-cpp-decision.md` (the worker pool +
+  `gfx_render_chunk`), `tasks/explain-threading-and-cpp-decision.md` (the worker pool +
   DB commit thread mapped above).
