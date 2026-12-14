@@ -1,7 +1,7 @@
 #version 330 core
 
 
-uniform sampler2D sampler;
+uniform sampler2DArray sampler;
 uniform sampler2D sky_sampler;
 uniform float timer;
 uniform float daylight;
@@ -11,6 +11,7 @@ uniform bool enable_ambient_occlusion;
 
 in VS_OUT {
     vec2 fragment_uv;
+    flat float layer;
     float fragment_ambient_occlusion;
     float fragment_light;
     float fog_factor;
@@ -23,10 +24,12 @@ out vec4 fragColor;
 const float pi = 3.14159265;
 
 void main() {
-    vec3 color = vec3(texture(sampler, fs_in.fragment_uv));
-    if (color == vec3(1.0, 0.0, 1.0)) {
+    // The atlas marks holes with magenta, loaded as alpha 0.
+    vec4 texel = texture(sampler, vec3(fs_in.fragment_uv, fs_in.layer));
+    if (texel.a < 0.5) {
         discard;
     }
+    vec3 color = texel.rgb;
     bool cloud = color == vec3(1.0, 1.0, 1.0);
     if (cloud && bool(ortho)) {
         discard;

@@ -42,13 +42,13 @@ CMake).
   scriptable (extend the `/command`+protocol, embedded Lua, embedded Python,
   protobuf-RPC), with a recommendation (Lua for in-game scripting; `builder.py` already
   covers out-of-process). Read before designing a scripting layer.
-- **`tasks/reference/mipmapping-feasibility.md`** — whether the block atlas can be
-  mipmapped: verdict is "not a drop-in" (atlas bleed + color-key transparency both fight
-  it); the clean fix is a texture array + real alpha. Read before touching texture
-  filtering.
+- **`tasks/reference/mipmapping-feasibility.md`** — how the block atlas is mipmapped (a
+  texture array built at load, magenta turned into alpha, CPU-built mips) and why the
+  naive way is not a drop-in (atlas bleed + color-key transparency both fight it); the
+  clean fix is a texture array + real alpha. Read before touching texture filtering.
 - **`tasks/reference/adding-a-graphics-backend.md`** — what a new renderer (Vulkan,
-  Metal, Direct3D) must provide: the `#ifdef` seam in `main.c`, the draw paths, build
-  wiring, platform constraints. Read before touching a backend.
+  Metal, Direct3D) must provide: the `src/gfx.h` contract, the draw paths, build wiring,
+  platform constraints. Read before touching a backend.
 - **`tasks/reference/opengl-draw-overhead-and-azdo.md`** — the chunk draw path costs
   (~2,400 draws/frame; the VAO is already hoisted) and the AZDO ladder (hoist the VAO →
   persistent-mapped streaming → multi-draw- indirect). Read before touching the render

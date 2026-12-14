@@ -12,6 +12,7 @@ layout (location = 2) in vec4 uv;
 
 out VS_OUT {
     vec2 fragment_uv;
+    flat float layer;
     float fragment_ambient_occlusion;
     float fragment_light;
     float fog_factor;
@@ -25,7 +26,11 @@ const vec3 light_direction = normalize(vec3(-1.0, 1.0, -1.0));
 
 void main() {
     gl_Position = matrix * position;
-    vs_out.fragment_uv = uv.xy;
+    // uv.xy is a coordinate in the 16 by 16 tile atlas, kept a little inside
+    // its tile; the texture is an array with one layer per tile.
+    vec2 tile = floor(uv.xy * 16.0);
+    vs_out.fragment_uv = uv.xy * 16.0 - tile;
+    vs_out.layer = tile.x + tile.y * 16.0;
     vs_out.fragment_ambient_occlusion = 0.3 + (1.0 - uv.z) * 0.7;
     vs_out.fragment_light = uv.w;
     vs_out.diffuse = max(0.0, dot(normal, light_direction));

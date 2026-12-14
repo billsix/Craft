@@ -68,8 +68,10 @@ a `-Dvulkan=true` build plays like the OpenGL one.
 5. [ ] Blocks: the `block_*` pipeline with depth, per-chunk vertex buffers, the atlas.
 6. [ ] The rest: signs, players, text, item preview, wireframe, crosshair (logic op;
    Vulkan needs the `logicOp` device feature, else an inverting blend).
-7. [ ] Mipmapping parity with the GL backend
-   (`tasks/implement-mipmapping-texture-array.md`).
+7. [ ] Mipmapping parity with the GL backend: upload the same CPU-built layers and 5 mip
+   levels into a 2D-array `VkImage`, and sample with a trilinear, anisotropic sampler
+   (`tasks/reference/mipmapping-feasibility.md`). Move the layer and mip building out of
+   `gl_render.c` so both backends share it.
 8. [ ] Sub-allocate vertex buffers: one `vkAllocateMemory` per buffer hits
    `maxMemoryAllocationCount` (4096 on many drivers) with thousands of chunks.
 9. [ ] Exercise the shutdown path (`gui_cleanup`, `gfx_shutdown`) under the validation

@@ -94,6 +94,7 @@ void gui_show_demo_window() {
       }
       ImGui::Checkbox("Render Crosshairs", &do_render_crosshairs);
       ImGui::Checkbox("Amient Occlusion", &enable_ambient_occlusion);
+      ImGui::Checkbox("Mipmapping", &do_mipmapping);
 
       ImGui::EndTabItem();
     }

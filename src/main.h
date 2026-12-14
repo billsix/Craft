@@ -257,6 +257,7 @@ extern bool do_render_item;
 extern bool do_render_plant;
 extern bool do_render_cube;
 extern bool do_render_crosshairs;
+extern bool do_mipmapping;
 extern bool enable_ambient_occlusion;
 
 float time_of_day(void);

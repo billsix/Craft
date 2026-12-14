@@ -1,29 +1,57 @@
 # Craft — mipmapping feasibility for the block atlas
 
-**Reference document** — is mipmapping the block texture possible, and at what cost? The
-findings and options, so the design decision (which is the maintainer's aesthetic call)
-is well-informed. Not a task; update in place. Created 2026-08-27 (William Emerison Six
-<billsix@gmail.com>) from a direct read of the texture path (commit `f59081f3`); all
-facts verified. Companion to `tasks/reference/architecture-overview.md`.
+**Reference document** — how the block texture is mipmapped (implemented 2026-12-14),
+and the analysis that chose the method. The findings and options, so the design decision
+(which is the maintainer's aesthetic call) is well-informed. Not a task; update in
+place. Created 2026-08-27 (William Emerison Six <billsix@gmail.com>) from a direct read
+of the texture path (commit `f59081f3`); all facts verified. Companion to
+`tasks/reference/architecture-overview.md`.
 
-## Current state (verified)
+## What the OpenGL backend does (since 2026-12-14)
+
+Options (c), (d) and (e) below, built so the atlas and its authoring convention stay as
+they are:
+
+- **The atlas stays one PNG.** `textures/texture.png` is still 256×256, 16×16 tiles of
+  16×16 texels, magenta marking holes. `gl_load_block_texture_array` (`gl_render.c`)
+  splits it at load time into a `GL_TEXTURE_2D_ARRAY` of 256 layers, one per tile.
+- **Magenta becomes alpha at load.** Exact `(255, 0, 255)` texels get alpha 0 before any
+  mip level is built; `block_fragment.glsl` discards on `alpha < 0.5`.
+- **Mip levels are built on the CPU, not by `glGenerateMipmap`.** Each of the 5 levels
+  (16, 8, 4, 2, 1 texels) averages 2×2 blocks weighted by alpha, so a transparent texel
+  adds none of its colour. `bleed_tile_colors` then gives every transparent texel the
+  colour of its opaque neighbours. Without that, trilinear filtering blended black (or
+  magenta) into the edges of grass and leaves and drew dark rings, seen in the first
+  test frame.
+- **No vertex format change.** `block_vertex.glsl` turns the atlas coordinate into a
+  layer (`floor(uv * 16)`) and an in-tile coordinate. That needs every UV kept inside
+  its tile, so `make_plant` (`cube.c`) now uses the same 1/2048 inset as `make_cube`.
+  Its old `a = 0, b = s` put far-edge vertices on the next tile's boundary.
+- **Filtering:** magnification stays `GL_NEAREST`, so near blocks keep hard pixels.
+  Minification is `GL_LINEAR_MIPMAP_LINEAR` with anisotropy up to 16× (GL 4.6) when
+  `do_mipmapping` is set; else `GL_NEAREST` as before. `do_mipmapping` is the
+  "Mipmapping" checkbox in the ImGui panel (Escape, Rendering Suppression tab), default
+  on. With it off, a frame matches the pre-array renderer except along a few texel
+  boundaries: the layer coordinate `uv * 16 - tile` rounds differently from `uv * 256`
+  exactly on a boundary, where either texel is right.
+- **Cloud detection** (`color == vec3(1.0)`) still works per texel: averages of pure
+  white stay exactly white.
+- **Not covered:** `sign.png` stays `GL_NEAREST` without mips (sign text is read up
+  close); the Vulkan backend has no textures yet (`tasks/vulkan-renderer.md`). Alpha
+  testing thins foliage a little at distance, the usual cost of alpha-tested mips.
+
+The analysis below explains why the array and the alpha were needed; it describes the
+code before 2026-12-14.
+
+## Before 2026-12-14 (the state the analysis below starts from)
 
 - **Block atlas:** `textures/texture.png` = **256×256 RGBA**, a **16×16 grid of
-  16×16-pixel tiles** (`s = 0.0625 = 1/16` in UV; `cube.c:57,64`). Tile index →
+  16×16-pixel tiles** (`s = 0.0625 = 1/16` in UV). Tile index →
   `(du,dv) = (tile%16, tile/16) * s`.
-- **Filtering:** `GL_NEAREST` for **both** min and mag (`gl_render.c:287-288`) — crisp,
-  deliberate pixel-art look. `sign.png` is the same; `font.png`/`sky.png` use
-  `GL_LINEAR`.
-- **Only mip level 0 is uploaded** — `gl_load_png_texture` calls
-  `glTexImage2D(GL_TEXTURE_2D, 0, …)` once (`gl_render.c:161`) and there is **no
-  `glGenerateMipmap`** anywhere. So even switching the min-filter to a mipmap mode would
-  sample an **incomplete texture** (renders black) until a chain is generated.
-- **An anti-bleed UV inset already exists:** `cube.c:57` uses `a = 1/2048`,
-  `b = s − 1/2048` — a **1/8 of a texel** inset (256 × 1/2048 = 0.125 px) pulling
-  sampled UVs inward from each tile edge. It reduces bleed **at the base level under
-  NEAREST**; it does nothing at coarser mip levels (see below).
-- **No anisotropic filtering** anywhere (grep-confirmed) — the usual companion to
-  mipmaps for ground seen at grazing angles.
+- **Filtering:** `GL_NEAREST` for both min and mag, one mip level, no anisotropy.
+- **An anti-bleed UV inset** in `make_cube`: `a = 1/2048`, `b = s − 1/2048`, 1/8 of a
+  texel. It reduces bleed at the base level under NEAREST and does nothing at coarser
+  mip levels.
 
 ## Why naive mipmapping is NOT a drop-in — two independent blockers
 

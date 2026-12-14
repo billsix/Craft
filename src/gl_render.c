@@ -73,6 +73,22 @@ enum {
 // creates it and enables the chunk attributes on it once.
 static GLuint chunk_vertex_array;
 
+// textures/texture.png is an atlas of 16 by 16 tiles, each 16 by 16 texels.
+// The block texture is a GL_TEXTURE_2D_ARRAY with one layer per tile, so a
+// mip level never averages one tile into its neighbour; block_vertex.glsl
+// turns an atlas coordinate into a layer and a coordinate in the tile.
+enum {
+  ATLAS_TILES_PER_ROW = 16,
+  ATLAS_TILES = ATLAS_TILES_PER_ROW * ATLAS_TILES_PER_ROW,
+  TILE_TEXELS = 16,
+  TILE_MIP_LEVELS = 5  // 16, 8, 4, 2 and 1 texels square
+};
+
+// The block texture filtering in effect: -1 before the first frame, else the
+// value of do_mipmapping it was last set for.
+static int block_filter_mipmapped = -1;
+static float max_anisotropy = 1.0f;
+
 void gfx_viewport(int x_min, int y_min, int x_width, int y_width) {
   glViewport(x_min, y_min, x_width, y_width);
 }
@@ -162,11 +178,14 @@ static GLuint gl_load_program(const char* path1, const char* path2) {
   return program;
 }
 
-static void gl_load_png_texture(const char* const file_name) {
-  unsigned int error;
+// Decodes a PNG to RGBA rows ordered bottom-up, as OpenGL expects; exits on
+// failure. The caller frees the result.
+static unsigned char* gl_decode_png(const char* const file_name,
+                                    unsigned int* width,
+                                    unsigned int* height) {
   unsigned char* data;
-  unsigned int width, height;
-  error = lodepng_decode32_file(&data, &width, &height, file_name);
+  const unsigned int error =
+      lodepng_decode32_file(&data, width, height, file_name);
   if (error) {
     fprintf(stderr,
             "load_png_texture %s failed, error %u: %s\n",
@@ -175,7 +194,13 @@ static void gl_load_png_texture(const char* const file_name) {
             lodepng_error_text(error));
     exit(1);
   }
-  flip_image_vertical(data, width, height);
+  flip_image_vertical(data, *width, *height);
+  return data;
+}
+
+static void gl_load_png_texture(const char* const file_name) {
+  unsigned int width, height;
+  unsigned char* const data = gl_decode_png(file_name, &width, &height);
   glTexImage2D(GL_TEXTURE_2D,
                0,
                GL_RGBA,
@@ -186,6 +211,183 @@ static void gl_load_png_texture(const char* const file_name) {
                GL_UNSIGNED_BYTE,
                data);
   free(data);
+}
+
+// Writes the next mip level of one tile: each texel is a 2 by 2 block of
+// source (size texels square, RGBA) averaged with every colour weighted by
+// its alpha, so a transparent texel lends the result none of its colour.
+static void downsample_tile(const unsigned char* const source,
+                            unsigned int size,
+                            unsigned char* const destination) {
+  const unsigned int half = size / 2;
+  for (unsigned int y = 0; y < half; y++) {
+    for (unsigned int x = 0; x < half; x++) {
+      unsigned int weighted[3] = {0, 0, 0};
+      unsigned int alpha = 0;
+      for (unsigned int dy = 0; dy < 2; dy++) {
+        for (unsigned int dx = 0; dx < 2; dx++) {
+          const unsigned char* const texel =
+              source + ((2 * y + dy) * size + 2 * x + dx) * 4;
+          alpha += texel[3];
+          for (unsigned int c = 0; c < 3; c++) {
+            weighted[c] += texel[c] * (unsigned int)texel[3];
+          }
+        }
+      }
+      unsigned char* const out = destination + (y * half + x) * 4;
+      for (unsigned int c = 0; c < 3; c++) {
+        out[c] = alpha ? (unsigned char)((weighted[c] + alpha / 2) / alpha) : 0;
+      }
+      out[3] = (unsigned char)((alpha + 2) / 4);
+    }
+  }
+}
+
+// Gives each transparent texel of a tile (size texels square, RGBA) the
+// average colour of its coloured 4-neighbours, spreading outward until every
+// transparent texel has one. Linear filtering next to a hole then blends in
+// the colour around the hole instead of black. Alpha is unchanged.
+static void bleed_tile_colors(unsigned char* const tile, unsigned int size) {
+  bool colored[TILE_TEXELS * TILE_TEXELS];
+  for (unsigned int i = 0; i < size * size; i++) {
+    colored[i] = tile[i * 4 + 3] > 0;
+  }
+  bool changed = true;
+  while (changed) {
+    changed = false;
+    bool next_colored[TILE_TEXELS * TILE_TEXELS];
+    memcpy(next_colored, colored, sizeof(bool) * size * size);
+    for (unsigned int y = 0; y < size; y++) {
+      for (unsigned int x = 0; x < size; x++) {
+        if (colored[y * size + x]) {
+          continue;
+        }
+        const int neighbours[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+        unsigned int sum[3] = {0, 0, 0};
+        unsigned int count = 0;
+        for (int n = 0; n < 4; n++) {
+          const int nx = (int)x + neighbours[n][0];
+          const int ny = (int)y + neighbours[n][1];
+          if (nx < 0 || ny < 0 || nx >= (int)size || ny >= (int)size ||
+              !colored[(unsigned int)ny * size + (unsigned int)nx]) {
+            continue;
+          }
+          const unsigned char* const texel =
+              tile + ((unsigned int)ny * size + (unsigned int)nx) * 4;
+          for (unsigned int c = 0; c < 3; c++) {
+            sum[c] += texel[c];
+          }
+          count++;
+        }
+        if (count) {
+          for (unsigned int c = 0; c < 3; c++) {
+            tile[(y * size + x) * 4 + c] =
+                (unsigned char)((sum[c] + count / 2) / count);
+          }
+          next_colored[y * size + x] = true;
+          changed = true;
+        }
+      }
+    }
+    memcpy(colored, next_colored, sizeof(bool) * size * size);
+  }
+}
+
+// Loads the block atlas into the bound GL_TEXTURE_2D_ARRAY, one layer per
+// tile with every mip level. The atlas marks a hole with exact magenta
+// (255, 0, 255); those texels become transparent first, so no mip level
+// blends the magenta into a visible colour, and block_fragment.glsl
+// discards on alpha.
+static void gl_load_block_texture_array(const char* const file_name) {
+  unsigned int width, height;
+  unsigned char* const atlas = gl_decode_png(file_name, &width, &height);
+  if (width != ATLAS_TILES_PER_ROW * TILE_TEXELS || width != height) {
+    fprintf(stderr,
+            "%s is %ux%u; the block atlas must be %dx%d\n",
+            file_name,
+            width,
+            height,
+            ATLAS_TILES_PER_ROW * TILE_TEXELS,
+            ATLAS_TILES_PER_ROW * TILE_TEXELS);
+    exit(1);
+  }
+  for (unsigned int i = 0; i < width * height; i++) {
+    unsigned char* const texel = atlas + i * 4;
+    if (texel[0] == 255 && texel[1] == 0 && texel[2] == 255) {
+      texel[0] = texel[1] = texel[2] = texel[3] = 0;
+    }
+  }
+  const size_t tile_bytes = TILE_TEXELS * TILE_TEXELS * 4;
+  unsigned char* level = malloc_or_exit(tile_bytes * ATLAS_TILES);
+  unsigned char* next = malloc_or_exit(tile_bytes * ATLAS_TILES / 4);
+  // Layer l is the tile in column l % 16 and row l / 16, counting rows from
+  // the bottom of the (already flipped) atlas, as the shader's coordinates do.
+  for (unsigned int layer = 0; layer < ATLAS_TILES; layer++) {
+    const unsigned int column = layer % ATLAS_TILES_PER_ROW;
+    const unsigned int row = layer / ATLAS_TILES_PER_ROW;
+    for (unsigned int y = 0; y < TILE_TEXELS; y++) {
+      memcpy(
+          level + layer * tile_bytes + y * TILE_TEXELS * 4,
+          atlas + ((row * TILE_TEXELS + y) * width + column * TILE_TEXELS) * 4,
+          TILE_TEXELS * 4);
+    }
+  }
+  free(atlas);
+  unsigned int size = TILE_TEXELS;
+  for (int mip = 0; mip < TILE_MIP_LEVELS; mip++) {
+    for (unsigned int layer = 0; layer < ATLAS_TILES; layer++) {
+      bleed_tile_colors(level + layer * size * size * 4, size);
+    }
+    glTexImage3D(GL_TEXTURE_2D_ARRAY,
+                 mip,
+                 GL_RGBA8,
+                 (GLsizei)size,
+                 (GLsizei)size,
+                 ATLAS_TILES,
+                 0,
+                 GL_RGBA,
+                 GL_UNSIGNED_BYTE,
+                 level);
+    if (size > 1) {
+      for (unsigned int layer = 0; layer < ATLAS_TILES; layer++) {
+        downsample_tile(level + layer * size * size * 4,
+                        size,
+                        next + layer * (size / 2) * (size / 2) * 4);
+      }
+      unsigned char* const done = level;
+      level = next;
+      next = done;
+      size /= 2;
+    }
+  }
+  free(level);
+  free(next);
+  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_BASE_LEVEL, 0);
+  glTexParameteri(GL_TEXTURE_2D_ARRAY,
+                  GL_TEXTURE_MAX_LEVEL,
+                  TILE_MIP_LEVELS - 1);
+  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+}
+
+// Sets the block texture's minification filter for do_mipmapping: trilinear
+// and anisotropic when on, else the nearest texel of level 0. Magnification
+// stays nearest either way, so blocks near the camera keep their hard pixel
+// edges. Expects the block texture bound.
+static void gl_apply_block_filter(void) {
+  if (block_filter_mipmapped == (int)do_mipmapping) {
+    return;
+  }
+  block_filter_mipmapped = (int)do_mipmapping;
+  glTexParameteri(GL_TEXTURE_2D_ARRAY,
+                  GL_TEXTURE_MIN_FILTER,
+                  do_mipmapping ? GL_LINEAR_MIPMAP_LINEAR : GL_NEAREST);
+  if (max_anisotropy > 1.0f) {
+    glTexParameterf(GL_TEXTURE_2D_ARRAY,
+                    GL_TEXTURE_MAX_ANISOTROPY,
+                    do_mipmapping ? max_anisotropy : 1.0f);
+  }
 }
 
 void GLAPIENTRY GLMessageCallback(GLenum source,
@@ -326,11 +528,13 @@ static void gl_initiliaze_textures(void) {
 #define TEXTURE_DIR RESOURCE_PATH "/textures/"
   glActiveTexture(GL_TEXTURE0);
   // LOAD TEXTURES //
+  if (gl3wIsSupported(4, 6)) {
+    glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY, &max_anisotropy);
+    max_anisotropy = MIN_NUMBER(max_anisotropy, 16.0f);
+  }
   glGenTextures(1, &texture);
-  glBindTexture(GL_TEXTURE_2D, texture);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-  gl_load_png_texture(TEXTURE_DIR "texture.png");
+  glBindTexture(GL_TEXTURE_2D_ARRAY, texture);
+  gl_load_block_texture_array(TEXTURE_DIR "texture.png");
 
   glGenTextures(1, &font);
   glBindTexture(GL_TEXTURE_2D, font);
@@ -382,7 +586,8 @@ void gfx_setup_render_chunks(
               positionAndOrientation->y,
               positionAndOrientation->z);
   glActiveTexture(GL_TEXTURE0);
-  glBindTexture(GL_TEXTURE_2D, texture);
+  glBindTexture(GL_TEXTURE_2D_ARRAY, texture);
+  gl_apply_block_filter();
   glUniform1i(block_attrib.sampler, 0);
   glActiveTexture(GL_TEXTURE1);
   glBindTexture(GL_TEXTURE_2D, sky);
@@ -510,7 +715,8 @@ void gfx_setup_render_players(
               positionAndOrientation->y,
               positionAndOrientation->z);
   glActiveTexture(GL_TEXTURE0);
-  glBindTexture(GL_TEXTURE_2D, texture);
+  glBindTexture(GL_TEXTURE_2D_ARRAY, texture);
+  gl_apply_block_filter();
   glUniform1i(block_attrib.sampler, 0);
   glUniform1i(block_attrib.enable_ambient_occlusion, enable_ambient_occlusion);
   glUniform1f(block_attrib.timer, time_of_day());
@@ -727,7 +933,8 @@ void gfx_render_item(const float* const matrix) {
   glUniformMatrix4fv(block_attrib.matrix, 1, GL_FALSE, matrix);
   glUniform3f(block_attrib.camera, 0, 0, 5);
   glActiveTexture(GL_TEXTURE0);
-  glBindTexture(GL_TEXTURE_2D, texture);
+  glBindTexture(GL_TEXTURE_2D_ARRAY, texture);
+  gl_apply_block_filter();
   glUniform1i(block_attrib.sampler, 0);
   glUniform1i(block_attrib.enable_ambient_occlusion, enable_ambient_occlusion);
   glUniform1f(block_attrib.timer, time_of_day());

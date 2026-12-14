@@ -168,8 +168,8 @@ void make_plant(float* data,
                                       {0, 3, 2, 0, 1, 3},
                                       {0, 3, 1, 0, 2, 3}};
   float* d = data;
-  const float s = 0.0625, a = 0, b = s, du = (plants[w] % 16) * s,
-              dv = (plants[w] / 16) * s;
+  const float s = 0.0625, a = 0 + 1 / 2048.0, b = s - 1 / 2048.0,
+              du = (plants[w] % 16) * s, dv = (plants[w] / 16) * s;
   for (int i = 0; i < 4; i++) {
     for (int v = 0; v < 6; v++) {
       const int j = indices[i][v];

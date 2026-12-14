@@ -1,59 +1,53 @@
-# Implement mipmapping via a texture array + real alpha (+ anisotropy)
+# Mipmapping via a texture array + real alpha + anisotropy (done 2026-12-14, OpenGL)
 
-**Status:** blocked
+The OpenGL backend mipmaps the block texture without cross-tile bleed or pink fringes.
+Requested by William Emerison Six <billsix@gmail.com> on 2026-12-14 during the overnight
+batch: "see if you can do the mipmapping thing in OpenGL and vulkan … they use this
+shade of pink for a dropped fragment. I'm fine if you break up the source texture". That
+answered both open questions of the 2026-08-27 draft: mipmap, and drop the colour key in
+favour of alpha. How it works, and the analysis behind it, is in
+`tasks/reference/mipmapping-feasibility.md`.
 
-**Priority:** 7
+## What changed
 
-**Difficulty:** 5
+- `src/gl_render.c`:
+  - `gl_load_block_texture_array` splits the 256×256 atlas into a 256-layer
+    `GL_TEXTURE_2D_ARRAY` at load and turns exact magenta into alpha 0.
+  - It builds the 5 mip levels with alpha-weighted averaging (`downsample_tile`) and
+    fills transparent texels with neighbouring colour (`bleed_tile_colors`).
+  - `gl_apply_block_filter` switches between trilinear + anisotropic and nearest when
+    the ImGui "Mipmapping" box (`do_mipmapping`, default on) changes.
+- `shaders/block_vertex.glsl` derives the layer and in-tile coordinate from the atlas
+  UV, so the vertex format, `cube.c`'s face UVs and `item.c` did not change.
+  `shaders/block_fragment.glsl` samples the array and discards on alpha.
+- `src/cube.c`: `make_plant` got the 1/2048 UV inset `make_cube` already had. Its
+  far-edge UVs sat on the next tile's boundary, which the per-vertex layer needs to
+  avoid, and which could sample the neighbour tile's edge column under `GL_NEAREST`.
+- Kept the authoring convention: the PNG still uses magenta; no art changed.
 
-**Started:** 2026-08-27 (William Emerison Six <billsix@gmail.com>)
+## Decisions
 
-**Blocked on:** the maintainer's aesthetic decision — **is the crisp pixel-art look
-mandatory, or do you want to reduce distant texture shimmer/aliasing?** If crisp is
-mandatory, **drop this task** (keep `GL_NEAREST`, no mipmaps). This task only exists if
-you want the smoother look. **The way to resolve this is
-`tasks/mipmapping-experiment-and-decide.md`** — an interactive spike that renders
-variants headless and gets your visual feedback; it either drops this task or hands off
-to it.
+- **Mips built on the CPU, not by `glGenerateMipmap`.** The box filter would average the
+  transparent texels' colour into visible edges. The first test frame with only alpha
+  weighting still showed dark rings in tall grass, from bilinear filtering within a
+  level against black transparent texels; filling them with neighbour colour removed the
+  rings.
+- **Magnification stays `GL_NEAREST`**, so blocks near the camera keep hard pixels; only
+  distant, minified texels blend.
+- **`sign.png` not converted:** sign text is read up close, where mips do not apply.
 
-**Recheck:** the aesthetic decision is answered — most likely via
-`mipmapping-experiment-and-decide.md` (maintainer-gated; `/recheck-blocked` surfaces
-it).
+## Verification
 
-## Goal
+In the `craft` image:
 
-The **recommended implementation** from `tasks/reference/mipmapping-feasibility.md`:
-enable mipmapping the clean way — convert the block atlas to a **`GL_TEXTURE_2D_ARRAY`**
-(one layer per tile, so mip levels never bleed across tiles) and **replace the color-key
-transparency with a real alpha channel** (mip blending destroys the
-exact-magenta/exact-white keying), optionally adding **anisotropic filtering**.
-
-This is the follow-on to the archived investigation
-(`tasks/archive/2026/08/27/mipmapping-investigation.md`); the full analysis, the two
-blockers (atlas bleed + color-key transparency), and the rejected options (naive 2-line
-mipmap; atlas padding) live in the reference doc.
-
-## Plan (draft — after the aesthetic decision)
-
-- [ ] Convert `textures/texture.png` (256×256, 16×16 tiles) into a texture-array upload
-  (`GL_TEXTURE_2D_ARRAY`, one 16×16 layer per tile) in `gl_render.c`
-  (`gl_load_png_texture` / `gl_initiliaze_textures:281-310`); `glGenerateMipmap` per
-  array.
-- [ ] Change the block shader sampler to `sampler2DArray` and emit a **layer index per
-  vertex** (rework `cube.c:55-80` UV emission + `item.c`'s tile-index table → layer
-  indices).
-- [ ] Replace the `block_fragment.glsl:26-33` exact-color discard (magenta/white) with
-  **alpha-based** transparency (PNG is already RGBA via `lodepng_decode32`).
-- [ ] Set min-filter to `GL_*_MIPMAP_LINEAR`; optionally add
-  `GL_TEXTURE_MAX_ANISOTROPY`.
-- [ ] Verify: build + run, confirm no cross-tile bleed at distance and correct
-  glass/leaf/cloud transparency; `make sanitize` still green.
-
-## Open questions
-
-1. **The aesthetic decision (blocks everything):** keep crisp `GL_NEAREST` pixel-art (→
-   drop this task), or accept a smoother look at distance to remove shimmer (→ do the
-   texture-array path)?
-2. If proceeding: is dropping the magenta/white **color-key convention** for real alpha
-   acceptable (it changes the texture-authoring workflow), and should this also cover
-   `sign.png` (same `GL_NEAREST`)?
+- Gated builds green under clang and gcc; ASan and UBSan smoke green.
+- No GL debug-output errors in the run log.
+- Headless frames under Mesa llvmpipe:
+  - With the toggle off, the frame matches the pre-array renderer apart from a few
+    texel-boundary lines, where `uv * 16 - tile` and `uv * 256` round differently, plus
+    the plant edges and the fps counter.
+  - With it on, about 1.4% of pixels differ, all at distance.
+  - Comparison image: `build/shots/compare-far.png` (gitignored; toggle off on top, on
+    below).
+- The look is the maintainer's call: `tasks/mipmapping-experiment-and-decide.md`.
+- Vulkan has no textures yet; its parity is step 7 of `tasks/vulkan-renderer.md`.

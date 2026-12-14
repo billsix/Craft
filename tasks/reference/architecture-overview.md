@@ -133,10 +133,13 @@ and CMake compiles exactly one in.
   binds it and the chunk VBO per draw. Draw paths: sky (`:477`), lines (`:531`),
   wireframe (`:547`, logic-op invert), text (`:564`), signs (`:394`, polygon-offset),
   players (`:446`), item/plant/cube (`:613`), crosshairs (`:676`).
-- **Textures** (`gl_initiliaze_textures:281-310`): block atlas + sign use `GL_NEAREST`
-  min/mag (`:287-288,307-308`); font + sky use `GL_LINEAR`; **no mipmaps anywhere** (no
-  `glGenerateMipmap`) — see `tasks/mipmapping-investigation.md`. Upload via lodepng
-  decode + `flip_image_vertical` + `glTexImage2D(GL_RGBA)` (`:150-164`).
+- **Textures** (`gl_initiliaze_textures`): the block atlas loads as a
+  `GL_TEXTURE_2D_ARRAY`, one layer per tile with 5 CPU-built mip levels, magenta turned
+  into alpha (`gl_load_block_texture_array`; trilinear + anisotropic when the ImGui
+  "Mipmapping" box is on, the default) — see
+  `tasks/reference/mipmapping-feasibility.md`. Sign uses `GL_NEAREST`; font + sky use
+  `GL_LINEAR`. Other textures upload via lodepng decode + `flip_image_vertical` +
+  `glTexImage2D(GL_RGBA)` (`gl_load_png_texture`).
 - **Shaders** (all `#version 330 core`): block V/F (fog+AO+daylight+light, discards
   magenta as transparent), line V/F (constant color + CPU logic-op), sky V/F (scrolls by
   `timer`/time-of-day), text V/F (`is_sign` white-discard vs HUD alpha floor).
@@ -299,7 +302,7 @@ doc. Facts they carried that were not already captured above:
 - Repo `CLAUDE.md` — the lean high-level map + honest known-issues list (this doc is its
   deep companion).
 - Subsystem tasks this informs: `tasks/vulkan-renderer.md` (the Vulkan-is-greenfield
-  finding), `tasks/mipmapping-investigation.md` (no mipmaps, `GL_NEAREST` atlas),
+  finding), `tasks/reference/mipmapping-feasibility.md` (the mipmapped texture array),
   `tasks/revive-python- server.md` (the exact Py2-isms),
   `tasks/const-correctness-sweep.md` / `tasks/rename-generic-variables.md` (`cube.c` is
   the terse hotspot; const is already partial),
