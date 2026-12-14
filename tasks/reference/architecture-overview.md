@@ -3,7 +3,7 @@
 **Reference document** — the deeper, `file:line`-anchored companion to the high-level
 map in the repo `CLAUDE.md`. Read this to get oriented before touching a subsystem. Not
 a task; update in place. Created 2026-08-27 (William Emerison Six <billsix@gmail.com>)
-from a fan-out read of the whole tree (commit `f59081f3`); every "live/dead" verdict
+from a fan-out read of the whole tree (commit `409a3099`); every "live/dead" verdict
 below was re-verified against the source, not taken from a single read. Companion to the
 per-subsystem craft task docs in `tasks/`.
 

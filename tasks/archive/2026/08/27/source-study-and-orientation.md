@@ -5,7 +5,7 @@ produced.
 
 ## Outcome
 
-Read the whole `src/` tree (fan-out, one reader per subsystem; commit `f59081f3`) and
+Read the whole `src/` tree (fan-out, one reader per subsystem; commit `409a3099`) and
 wrote the orientation doc: **`tasks/reference/architecture-overview.md`** — the
 `file:line`-anchored companion to `CLAUDE.md`. It maps every subsystem (core/main loop,
 chunk pipeline + threading, rendering, world data & geometry, persistence & networking,

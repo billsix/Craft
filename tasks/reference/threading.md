@@ -3,7 +3,7 @@
 **Reference document** — how Craft uses threads, the synchronization protocol, the
 invariants that keep it correct, and a recorded decision on whether to switch the
 threading to C++. Not a task; update in place. Created 2026-08-27 (William Emerison Six
-<billsix@gmail.com>) from a direct read of the threading code (commit `f59081f3`); every
+<billsix@gmail.com>) from a direct read of the threading code (commit `409a3099`); every
 claim below is `file:line`-anchored and verified. Companion to
 `tasks/reference/architecture-overview.md` and the task
 `explain-threading-and-cpp-decision`.

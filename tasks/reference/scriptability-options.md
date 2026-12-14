@@ -3,7 +3,7 @@
 **Reference document** — a survey of ways to make Craft scriptable (embedded Lua /
 embedded Python / protobuf-RPC / extending what's already there), with the trade-offs
 and a recommendation. Not a task; update in place. Created 2026-08-27 (William Emerison
-Six <billsix@gmail.com>) from a read of the existing seams (commit `f59081f3`).
+Six <billsix@gmail.com>) from a read of the existing seams (commit `409a3099`).
 Companion to `tasks/reference/architecture-overview.md`. The implementation itself is a
 **follow-on task** to be spawned once a direction is picked.
 

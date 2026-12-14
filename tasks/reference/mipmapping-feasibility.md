@@ -4,7 +4,7 @@
 and the analysis that chose the method. The findings and options, so the design decision
 (which is the maintainer's aesthetic call) is well-informed. Not a task; update in
 place. Created 2026-08-27 (William Emerison Six <billsix@gmail.com>) from a direct read
-of the texture path (commit `f59081f3`); all facts verified. Companion to
+of the texture path (commit `409a3099`); all facts verified. Companion to
 `tasks/reference/architecture-overview.md`.
 
 ## What the OpenGL backend does (since 2026-12-14)

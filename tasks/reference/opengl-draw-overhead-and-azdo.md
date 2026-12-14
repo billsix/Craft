@@ -3,7 +3,7 @@
 **Reference document** — what the chunk render path costs today, and whether a
 lower-overhead ("zero driver overhead"/AZDO) GL path is feasible as an optional build.
 Not a task; update in place. Created 2026-08-27 (William Emerison Six
-<billsix@gmail.com>) from a direct read of the GL renderer (commit `f59081f3`); all
+<billsix@gmail.com>) from a direct read of the GL renderer (commit `409a3099`); all
 facts verified. Companion to `tasks/reference/architecture-overview.md`.
 
 ## Current chunk draw path (verified)
