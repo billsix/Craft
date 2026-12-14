@@ -28,11 +28,11 @@ void vulkan_viewport(uint32_t x_min,
                      uint32_t x_width,
                      uint32_t y_width);
 
-void vulkan_clear_depth_buffer();
-void vulkan_clear_color_buffer();
+void vulkan_clear_depth_buffer(void);
+void vulkan_clear_color_buffer(void);
 
-void vulkan_enable_scissor_test();
-void vulkan_disable_scissor_test();
+void vulkan_enable_scissor_test(void);
+void vulkan_disable_scissor_test(void);
 
 void vulkan_scissor(uint32_t x_min,
                     uint32_t y_min,
@@ -48,9 +48,9 @@ uint32_t vulkan_make_program(uint32_t shader1, uint32_t shader2);
 uint32_t vulkan_load_program(const char* path1, const char* path2);
 void vulkan_load_png_texture(const char* file_name);
 
-int vulkan_graphics_loader_init();
-void vulkan_initiliaze_global_state();
-void vulkan_initiliaze_textures();
+int vulkan_graphics_loader_init(void);
+void vulkan_initiliaze_global_state(void);
+void vulkan_initiliaze_textures(void);
 
 void vulkan_setup_render_chunks(
     const float* const matrix,

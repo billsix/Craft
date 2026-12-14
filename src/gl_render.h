@@ -25,11 +25,11 @@
 
 void gl_viewport(GLint x_min, GLint y_min, GLsizei x_width, GLsizei y_width);
 
-void gl_clear_depth_buffer();
-void gl_clear_color_buffer();
+void gl_clear_depth_buffer(void);
+void gl_clear_color_buffer(void);
 
-void gl_enable_scissor_test();
-void gl_disable_scissor_test();
+void gl_enable_scissor_test(void);
+void gl_disable_scissor_test(void);
 
 void gl_scissor(GLint x_min, GLint y_min, GLsizei x_width, GLsizei y_height);
 
@@ -42,9 +42,9 @@ GLuint gl_make_program(GLuint shader1, GLuint shader2);
 GLuint gl_load_program(const char* path1, const char* path2);
 void gl_load_png_texture(const char* file_name);
 
-int gl_graphics_loader_init();
-void gl_initiliaze_global_state();
-void gl_initiliaze_textures();
+int gl_graphics_loader_init(void);
+void gl_initiliaze_global_state(void);
+void gl_initiliaze_textures(void);
 
 void gl_setup_render_chunks(
     const float* matrix,

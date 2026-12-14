@@ -46,11 +46,11 @@ static char* queue = 0;
 static thrd_t recv_thread;
 static mtx_t mutex;
 
-void client_enable() { client_enabled = 1; }
+void client_enable(void) { client_enabled = 1; }
 
-void client_disable() { client_enabled = 0; }
+void client_disable(void) { client_enabled = 0; }
 
-int get_client_enabled() { return client_enabled; }
+int get_client_enabled(void) { return client_enabled; }
 
 int client_sendall(int sd, const char* data, int length) {
   if (!client_enabled) {
@@ -165,7 +165,7 @@ void client_talk(const char* text) {
   client_send(buffer);
 }
 
-char* client_recv() {
+char* client_recv(void) {
   if (!client_enabled) {
     return 0;
   }
@@ -245,7 +245,7 @@ void client_connect(const char* hostname, int port) {
   }
 }
 
-void client_start() {
+void client_start(void) {
   if (!client_enabled) {
     return;
   }
@@ -259,7 +259,7 @@ void client_start() {
   }
 }
 
-void client_stop() {
+void client_stop(void) {
   if (!client_enabled) {
     return;
   }

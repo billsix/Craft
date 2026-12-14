@@ -44,7 +44,7 @@ typedef struct {
 } FPS;
 
 int rand_int(int n);
-double rand_double();
+double rand_double(void);
 void update_fps(FPS* fps);
 char* load_file(const char* path);
 void flip_image_vertical(unsigned char* data,

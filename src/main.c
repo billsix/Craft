@@ -113,7 +113,7 @@ bool enable_ambient_occlusion = true;
  */
 int chunked(float x) { return floorf(roundf(x) / CHUNK_SIZE); }
 
-float time_of_day() {
+float time_of_day(void) {
   if (g->day_length <= 0) {
     return 0.5;
   }
@@ -131,7 +131,7 @@ void get_sight_vector(float rx, float ry, float* vx, float* vy, float* vz) {
   *vz = sinf(rx - RADIANS(90)) * m;
 }
 
-GLuint gen_sky_buffer() {
+GLuint gen_sky_buffer(void) {
   float data[12288];
   make_sphere(data, 1, 3);
 #ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
@@ -1013,7 +1013,7 @@ void create_chunk(Chunk* chunk, int p, int q) {
   request_chunk(p, q);
 }
 
-void delete_chunks() {
+void delete_chunks(void) {
   int count = g->chunk_count;
   const PositionAndOrientation* const positionAndOrientation1 =
       &g->players->positionAndOrientation;
@@ -1053,7 +1053,7 @@ void delete_chunks() {
   g->chunk_count = count;
 }
 
-void delete_all_chunks() {
+void delete_all_chunks(void) {
   for (int i = 0; i < g->chunk_count; i++) {
     Chunk* const chunk = g->chunks + i;
     map_free(&chunk->map);
@@ -1067,7 +1067,7 @@ void delete_all_chunks() {
   g->chunk_count = 0;
 }
 
-void check_workers() {
+void check_workers(void) {
   for (int i = 0; i < WORKERS; i++) {
     Worker* const worker = g->workers + i;
     mtx_lock(&worker->mtx);
@@ -1682,7 +1682,7 @@ void add_message(const char* text) {
   g->message_index = (g->message_index + 1) % MAX_MESSAGES;
 }
 
-void login() {
+void login(void) {
   char username[128] = {0};
   char identity_token[128] = {0};
   char access_token[128] = {0};
@@ -1701,12 +1701,12 @@ void login() {
   }
 }
 
-void copy() {
+void copy(void) {
   memcpy(&g->copy0, &g->block0, sizeof(Block));
   memcpy(&g->copy1, &g->block1, sizeof(Block));
 }
 
-void paste() {
+void paste(void) {
   const Block* const c1 = &g->copy1;
   const Block* const c2 = &g->copy0;
   const Block* const p1 = &g->block1;
@@ -1966,7 +1966,7 @@ void parse_command(const char* buffer, int forward) {
   }
 }
 
-void on_light() {
+void on_light(void) {
   const PositionAndOrientation* const positionAndOrientation =
       &g->players->positionAndOrientation;
   int hx, hy, hz;
@@ -1984,7 +1984,7 @@ void on_light() {
   }
 }
 
-void on_left_click() {
+void on_left_click(void) {
   const PositionAndOrientation* const positionAndOrientation =
       &g->players->positionAndOrientation;
   int hx, hy, hz;
@@ -2006,7 +2006,7 @@ void on_left_click() {
   }
 }
 
-void on_right_click() {
+void on_right_click(void) {
   const PositionAndOrientation* const positionAndOrientation =
       &g->players->positionAndOrientation;
   int hx, hy, hz;
@@ -2033,7 +2033,7 @@ void on_right_click() {
   }
 }
 
-void on_middle_click() {
+void on_middle_click(void) {
   const PositionAndOrientation* const positionAndOrientation =
       &g->players->positionAndOrientation;
   int hx, hy, hz;
@@ -2234,7 +2234,7 @@ void on_mouse_button(GLFWwindow* window, int button, int action, int mods) {
   }
 }
 
-void handle_orientation_input() {
+void handle_orientation_input(void) {
   int exclusive =
       glfwGetInputMode(g->window, GLFW_CURSOR) == GLFW_CURSOR_DISABLED;
   static double px = 0;
@@ -2545,7 +2545,7 @@ void parse_buffer(char* buffer) {
   }
 }
 
-void reset_model() {
+void reset_model(void) {
   memset(g->chunks, 0, sizeof(Chunk) * MAX_CHUNKS);
   g->chunk_count = 0;
   memset(g->players, 0, sizeof(Player) * MAX_PLAYERS);
@@ -2679,7 +2679,7 @@ int main(int argc, char** argv) {
   }
 
   // initialize IMGUI
-  gui_init(g->window);
+  gui_init();
 
   // OUTER LOOP //
   int running = 1;

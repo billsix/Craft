@@ -257,7 +257,7 @@ extern bool do_render_cube;
 extern bool do_render_crosshairs;
 extern bool enable_ambient_occlusion;
 
-float time_of_day();
+float time_of_day(void);
 int _gen_sign_buffer(float* data,
                      float x,
                      float y,

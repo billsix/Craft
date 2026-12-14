@@ -5,11 +5,11 @@
 
 BEGIN_C_DECL
 
-void gui_init();
-void gui_create_frame();
-void gui_show_demo_window();
-void gui_render_frame();
-void gui_cleanup();
+void gui_init(void);
+void gui_create_frame(void);
+void gui_show_demo_window(void);
+void gui_render_frame(void);
+void gui_cleanup(void);
 
 END_C_DECL
 

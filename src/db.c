@@ -62,11 +62,11 @@ static mtx_t mtx;
 static cnd_t cnd;
 static mtx_t load_mtx;
 
-void db_enable() { db_enabled = 1; }
+void db_enable(void) { db_enabled = 1; }
 
-void db_disable() { db_enabled = 0; }
+void db_disable(void) { db_enabled = 0; }
 
-int get_db_enabled() { return db_enabled; }
+int get_db_enabled(void) { return db_enabled; }
 
 int db_init(const char* path) {
   if (!db_enabled) {
@@ -180,7 +180,7 @@ int db_init(const char* path) {
   return 0;
 }
 
-void db_close() {
+void db_close(void) {
   if (!db_enabled) {
     return;
   }
@@ -199,7 +199,7 @@ void db_close() {
   sqlite3_close(db);
 }
 
-void db_commit() {
+void db_commit(void) {
   if (!db_enabled) {
     return;
   }
@@ -209,7 +209,7 @@ void db_commit() {
   mtx_unlock(&mtx);
 }
 
-void _db_commit() { sqlite3_exec(db, "commit; begin;", NULL, NULL, NULL); }
+void _db_commit(void) { sqlite3_exec(db, "commit; begin;", NULL, NULL, NULL); }
 
 void db_auth_set(const char* username, const char* identity_token) {
   if (!db_enabled) {
@@ -243,7 +243,7 @@ int db_auth_select(const char* username) {
   return sqlite3_changes(db);
 }
 
-void db_auth_select_none() {
+void db_auth_select_none(void) {
   if (!db_enabled) {
     return;
   }
@@ -429,7 +429,7 @@ void db_delete_signs(int x, int y, int z) {
   sqlite3_step(delete_signs_stmt);
 }
 
-void db_delete_all_signs() {
+void db_delete_all_signs(void) {
   if (!db_enabled) {
     return;
   }
@@ -533,7 +533,7 @@ void db_worker_start(void) {
   thrd_create(&thrd, db_worker_run, NULL);
 }
 
-void db_worker_stop() {
+void db_worker_stop(void) {
   if (!db_enabled) {
     return;
   }

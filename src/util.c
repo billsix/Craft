@@ -34,7 +34,7 @@ int rand_int(int n) {
   return result;
 }
 
-double rand_double() { return (double)rand() / (double)RAND_MAX; }
+double rand_double(void) { return (double)rand() / (double)RAND_MAX; }
 
 void update_fps(FPS* fps) {
   fps->frames++;

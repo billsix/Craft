@@ -77,13 +77,13 @@ void gl_viewport(GLint x_min, GLint y_min, GLsizei x_width, GLsizei y_width) {
   glViewport(x_min, y_min, x_width, y_width);
 }
 
-void gl_clear_depth_buffer() { glClear(GL_DEPTH_BUFFER_BIT); }
+void gl_clear_depth_buffer(void) { glClear(GL_DEPTH_BUFFER_BIT); }
 
-void gl_clear_color_buffer() { glClear(GL_COLOR_BUFFER_BIT); }
+void gl_clear_color_buffer(void) { glClear(GL_COLOR_BUFFER_BIT); }
 
-void gl_enable_scissor_test() { glEnable(GL_SCISSOR_TEST); }
+void gl_enable_scissor_test(void) { glEnable(GL_SCISSOR_TEST); }
 
-void gl_disable_scissor_test() { glDisable(GL_SCISSOR_TEST); }
+void gl_disable_scissor_test(void) { glDisable(GL_SCISSOR_TEST); }
 
 void gl_scissor(GLint x_min, GLint y_min, GLsizei x_width, GLsizei y_height) {
   glScissor(x_min, y_min, x_width, y_height);
@@ -225,7 +225,7 @@ void GLAPIENTRY GLMessageCallback(GLenum source,
           message);
 }
 
-int gl_graphics_loader_init() {
+int gl_graphics_loader_init(void) {
   int return_code = -1;  // error
   if (gl3wInit()) {
     goto exit;
@@ -252,7 +252,7 @@ exit:
   return return_code;
 }
 
-void gl_initiliaze_global_state() {
+void gl_initiliaze_global_state(void) {
   glEnable(GL_CULL_FACE);
   glEnable(GL_DEPTH_TEST);
   glLogicOp(GL_INVERT);
@@ -315,7 +315,7 @@ void gl_initiliaze_global_state() {
   glBindVertexArray(0);
 }
 
-void gl_initiliaze_textures() {
+void gl_initiliaze_textures(void) {
 #define TEXTURE_DIR RESOURCE_PATH "/textures/"
   glActiveTexture(GL_TEXTURE0);
   // LOAD TEXTURES //
