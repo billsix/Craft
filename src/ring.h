@@ -43,7 +43,7 @@ typedef struct {
   RingEntry* data;
 } Ring;
 
-void ring_alloc(Ring* ring, int capacity);
+void ring_alloc(Ring* ring, unsigned int capacity);
 void ring_free(Ring* ring);
 int ring_empty(const Ring* ring);
 int ring_full(const Ring* ring);

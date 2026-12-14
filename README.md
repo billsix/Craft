@@ -99,7 +99,7 @@ Pick **exactly one** renderer. CMake compiles only the selected backend's source
 | CMake option | Default | Effect |
 | -- | -- | -- |
 | `ENABLE_OPENGL_CORE_PROFILE_RENDERER` | `ON` | OpenGL 3.3+ core-profile renderer (complete) |
-| `ENABLE_VULKAN_RENDERER` | `OFF` | Vulkan renderer (**work in progress** — see `TODO.md`) |
+| `ENABLE_VULKAN_RENDERER` | `OFF` | Vulkan renderer (**work in progress** — see `tasks/vulkan-renderer.md`) |
 | `ENABLE_PYTHON` | `OFF` | build the bundled Python (Win/macOS) |
 | `ENABLE_ONLY_RENDER_ONE_CHUNK` | `OFF` | debug: render a single chunk, to visualize a chunk |
 | `ENABLE_NO_THREADS` | `OFF` | single-threaded chunk generation (old-hardware FPS) |
@@ -181,10 +181,10 @@ position/normal/UV and GLSL shaders. The simple models (cubes, planes) are gener
 code (`cube.c`); matrices come from `matrix.c`. Transparency in glass and plants is done
 by discarding magenta pixels in the fragment shader.
 
-In this fork all of the above is reached through a backend-agnostic API (`gl_render.h` /
-`vulkan_render.h`); `main.c` does not call OpenGL directly, so a second backend (Vulkan,
-eventually Metal) can be dropped in by implementing the same functions. Dear ImGui
-(`gui.cpp` + a per-backend glue file) draws the UI.
+In this fork all of the above is reached through a backend-agnostic API (`src/gfx.h`);
+`main.c` does not call OpenGL directly, so a second backend (Vulkan, eventually Metal)
+can be dropped in by implementing the same functions. Dear ImGui (`gui.cpp` + a
+per-backend glue file) draws the UI.
 
 #### Database
 

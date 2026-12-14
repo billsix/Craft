@@ -21,14 +21,15 @@
  */
 
 #include "ring.h"
+#include "util.h"
 #include <stdlib.h>
 #include <string.h>
 
-void ring_alloc(Ring* ring, int capacity) {
+void ring_alloc(Ring* ring, unsigned int capacity) {
   ring->capacity = capacity;
   ring->start = 0;
   ring->end = 0;
-  ring->data = (RingEntry*)calloc(capacity, sizeof(RingEntry));
+  ring->data = (RingEntry*)calloc_or_exit(capacity, sizeof(RingEntry));
 }
 
 void ring_free(Ring* ring) { free(ring->data); }
@@ -41,9 +42,9 @@ int ring_full(const Ring* ring) {
 
 int ring_size(const Ring* ring) {
   if (ring->end >= ring->start) {
-    return ring->end - ring->start;
+    return (int)(ring->end - ring->start);
   } else {
-    return ring->capacity - (ring->start - ring->end);
+    return (int)(ring->capacity - (ring->start - ring->end));
   }
 }
 

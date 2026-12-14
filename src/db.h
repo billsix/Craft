@@ -23,15 +23,15 @@
 #ifndef _db_h_
 #define _db_h_
 
-void db_enable();
-void db_disable();
-int get_db_enabled();
+void db_enable(void);
+void db_disable(void);
+int get_db_enabled(void);
 int db_init(const char* path);
-void db_close();
-void db_commit();
+void db_close(void);
+void db_commit(void);
 void db_auth_set(const char* username, const char* identity_token);
 int db_auth_select(const char* username);
-void db_auth_select_none();
+void db_auth_select_none(void);
 int db_auth_get(const char* username,
                 char* identity_token,
                 int identity_token_length);
@@ -52,14 +52,14 @@ void db_insert_sign(int p,
                     const char* text);
 void db_delete_sign(int x, int y, int z, int face);
 void db_delete_signs(int x, int y, int z);
-void db_delete_all_signs();
+void db_delete_all_signs(void);
 void db_load_blocks(Map* map, int p, int q);
 void db_load_lights(Map* map, int p, int q);
 void db_load_signs(SignList* list, int p, int q);
 int db_get_key(int p, int q);
 void db_set_key(int p, int q, int key);
 void db_worker_start(void);
-void db_worker_stop();
+void db_worker_stop(void);
 int db_worker_run(void* arg);
 
 #endif

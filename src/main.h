@@ -202,34 +202,36 @@ typedef struct {
 //   and only store onto programs; get rid
 //   of the Attrib struct
 typedef struct {
+  // Uniform locations are signed (GLint, -1 when the shader lacks one);
+  // attribute locations are unsigned, as glEnableVertexAttribArray takes them.
   uint32_t program;
   uint32_t position;
   uint32_t normal;
   uint32_t uv;
-  uint32_t matrix;
-  uint32_t sampler;
-  uint32_t camera;
-  uint32_t timer;
-  uint32_t sky_sampler;
-  uint32_t daylight;
-  uint32_t fog_distance;
-  uint32_t ortho;
-  uint32_t enable_ambient_occlusion;
+  int32_t matrix;
+  int32_t sampler;
+  int32_t camera;
+  int32_t timer;
+  int32_t sky_sampler;
+  int32_t daylight;
+  int32_t fog_distance;
+  int32_t ortho;
+  int32_t enable_ambient_occlusion;
 } Block_Attributes;
 
 typedef struct {
   uint32_t program;
   uint32_t position;
-  uint32_t matrix;
+  int32_t matrix;
 } Line_Attributes;
 
 typedef struct {
   uint32_t program;
   uint32_t position;
   uint32_t uv;
-  uint32_t matrix;
-  uint32_t sampler;
-  uint32_t is_sign;
+  int32_t matrix;
+  int32_t sampler;
+  int32_t is_sign;
 } Text_Attributes;
 
 typedef struct {
@@ -237,9 +239,9 @@ typedef struct {
   uint32_t position;
   uint32_t normal;
   uint32_t uv;
-  uint32_t matrix;
-  uint32_t sampler;
-  uint32_t timer;
+  int32_t matrix;
+  int32_t sampler;
+  int32_t timer;
 } Sky_Attributes;
 
 extern Model* g;
@@ -255,9 +257,10 @@ extern bool do_render_item;
 extern bool do_render_plant;
 extern bool do_render_cube;
 extern bool do_render_crosshairs;
+extern bool do_mipmapping;
 extern bool enable_ambient_occlusion;
 
-float time_of_day();
+float time_of_day(void);
 int _gen_sign_buffer(float* data,
                      float x,
                      float y,

@@ -34,7 +34,25 @@ int rand_int(int n) {
   return result;
 }
 
-double rand_double() { return (double)rand() / (double)RAND_MAX; }
+void* malloc_or_exit(size_t size) {
+  void* const result = malloc(size);
+  if (result == NULL && size != 0) {
+    fprintf(stderr, "out of memory allocating %zu bytes\n", size);
+    exit(1);
+  }
+  return result;
+}
+
+void* calloc_or_exit(size_t count, size_t size) {
+  void* const result = calloc(count, size);
+  if (result == NULL && count != 0 && size != 0) {
+    fprintf(stderr, "out of memory allocating %zu x %zu bytes\n", count, size);
+    exit(1);
+  }
+  return result;
+}
+
+double rand_double(void) { return (double)rand() / (double)RAND_MAX; }
 
 void update_fps(FPS* fps) {
   fps->frames++;
@@ -54,10 +72,10 @@ char* load_file(const char* path) {
     exit(1);
   }
   fseek(file, 0, SEEK_END);
-  int length = ftell(file);
+  int length = (int)ftell(file);
   rewind(file);
-  char* const data = calloc(length + 1, sizeof(char));
-  fread(data, 1, length, file);
+  char* const data = calloc_or_exit((size_t)length + 1, sizeof(char));
+  fread(data, 1, (size_t)length, file);
   fclose(file);
   return data;
 }
@@ -67,7 +85,7 @@ void flip_image_vertical(unsigned char* data,
                          unsigned int height) {
   const unsigned int size = width * height * 4,
                      stride = sizeof(char) * width * 4;
-  unsigned char* const new_data = malloc(sizeof(unsigned char) * size);
+  unsigned char* const new_data = malloc_or_exit(sizeof(unsigned char) * size);
   for (unsigned int i = 0; i < height; i++) {
     unsigned int j = height - i - 1;
     memcpy(new_data + j * stride, data + i * stride, stride);
@@ -106,12 +124,13 @@ int char_width(char input) {
       8, 6, 6, 3, 6, 3, 6, 6, 4, 7, 6, 6, 6, 6, 5, 6, 6, 2, 5, 5, 2, 9,
       6, 6, 6, 6, 6, 6, 5, 6, 6, 6, 6, 6, 6, 4, 2, 5, 7, 0};
   /* clang-format on */
-  return lookup[input];
+  // A byte outside the table (non-ASCII) has no glyph and no width.
+  return (unsigned char)input < 128 ? lookup[(unsigned char)input] : 0;
 }
 
 int string_width(const char* input) {
   int result = 0;
-  const int length = strlen(input);
+  const int length = (int)strlen(input);
   for (int i = 0; i < length; i++) {
     result += char_width(input[i]);
   }
@@ -120,7 +139,7 @@ int string_width(const char* input) {
 
 int wrap(const char* input, int max_width, char* output, int max_length) {
   *output = '\0';
-  char* const text = malloc(sizeof(char) * (strlen(input) + 1));
+  char* const text = malloc_or_exit(sizeof(char) * (strlen(input) + 1));
   strcpy(text, input);
   const int space_width = char_width(' ');
   int line_number = 0;
@@ -135,17 +154,17 @@ int wrap(const char* input, int max_width, char* output, int max_length) {
         if (line_width + token_width > max_width) {
           line_width = 0;
           line_number++;
-          strncat(output, "\n", max_length - strlen(output) - 1);
+          strncat(output, "\n", (size_t)max_length - strlen(output) - 1);
         } else {
-          strncat(output, " ", max_length - strlen(output) - 1);
+          strncat(output, " ", (size_t)max_length - strlen(output) - 1);
         }
       }
-      strncat(output, token, max_length - strlen(output) - 1);
+      strncat(output, token, (size_t)max_length - strlen(output) - 1);
       line_width += token_width + space_width;
       token = tokenize(NULL, " ", &key2);
     }
     line_number++;
-    strncat(output, "\n", max_length - strlen(output) - 1);
+    strncat(output, "\n", (size_t)max_length - strlen(output) - 1);
     line = tokenize(NULL, "\r\n", &key1);
   }
   free(text);
@@ -153,5 +172,6 @@ int wrap(const char* input, int max_width, char* output, int max_length) {
 }
 
 float* malloc_faces(int components, int faces) {
-  return (float*)malloc(sizeof(float) * 6 * components * faces);
+  return (float*)malloc_or_exit(sizeof(float) * 6 * (size_t)components *
+                                (size_t)faces);
 }

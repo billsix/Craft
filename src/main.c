@@ -30,18 +30,8 @@
 
 #include "config.h"
 
-#ifdef ENABLE_VULKAN_RENDERER
-
 #define GLFW_INCLUDE_NONE
-#define GLFW_INCLUDE_VULKAN
-
 #include <GLFW/glfw3.h>
-
-#include <vulkan/vulkan.h>
-
-#else
-#include <GLFW/glfw3.h>
-#endif
 
 #include "tinycthread.h"
 
@@ -55,15 +45,13 @@
 #include "client.h"
 #include "cube.h"
 #include "db.h"
-#include "gl_render.h"
 #include "item.h"
 #include "matrix.h"
 #include "noise.h"
 #include "util.h"
 
+#include "gfx.h"
 #include "gui.h"
-
-#include "vulkan_render.h"
 
 #include "world.h"
 #include <curl/curl.h>
@@ -87,6 +75,7 @@ bool do_render_item = true;
 bool do_render_plant = true;
 bool do_render_cube = true;
 bool do_render_crosshairs = true;
+bool do_mipmapping = true;
 bool enable_ambient_occlusion = true;
 
 /*
@@ -113,7 +102,7 @@ bool enable_ambient_occlusion = true;
  */
 int chunked(float x) { return floorf(roundf(x) / CHUNK_SIZE); }
 
-float time_of_day() {
+float time_of_day(void) {
   if (g->day_length <= 0) {
     return 0.5;
   }
@@ -131,20 +120,16 @@ void get_sight_vector(float rx, float ry, float* vx, float* vy, float* vz) {
   *vz = sinf(rx - RADIANS(90)) * m;
 }
 
-GLuint gen_sky_buffer() {
+static uint32_t gen_sky_buffer(void) {
   float data[12288];
   make_sphere(data, 1, 3);
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  return gl_gen_buffer(sizeof(data), data);
-#endif
+  return gfx_gen_buffer(sizeof(data), data);
 }
 
-GLuint gen_player_buffer(float x, float y, float z, float rx, float ry) {
+uint32_t gen_player_buffer(float x, float y, float z, float rx, float ry) {
   float* const data = malloc_faces(10, 6);
   make_player(data, x, y, z, rx, ry);
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  return gl_gen_faces(10, 6, data);
-#endif
+  return gfx_gen_faces(10, 6, data);
 }
 
 Player* find_player(int id) {
@@ -192,9 +177,7 @@ void update_player(Player* player,
     positionAndOrientation->z = z;
     positionAndOrientation->rx = rx;
     positionAndOrientation->ry = ry;
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-    gl_del_buffer(player->buffer);
-#endif
+    gfx_del_buffer(player->buffer);
     player->buffer = gen_player_buffer(positionAndOrientation->x,
                                        positionAndOrientation->y,
                                        positionAndOrientation->z,
@@ -203,7 +186,7 @@ void update_player(Player* player,
   }
 }
 
-Player* player_crosshair(const Player* player) {
+static Player* player_crosshair(const Player* player) {
   Player* result = 0;
   float threshold = RADIANS(5), best = 0;
   for (int i = 0; i < g->player_count; i++) {
@@ -292,9 +275,10 @@ int chunk_visible(const float planes[6][4], int p, int q, int miny, int maxy) {
   for (int i = 0; i < n; i++) {
     int in = 0, out = 0;
     for (int j = 0; j < 8; j++) {
-      float d = planes[i][0] * points[j][0] + planes[i][1] * points[j][1] +
-                planes[i][2] * points[j][2] + planes[i][3];
-      if (d < 0) {
+      float distance = planes[i][0] * points[j][0] +
+                       planes[i][1] * points[j][1] +
+                       planes[i][2] * points[j][2] + planes[i][3];
+      if (distance < 0) {
         out++;
       } else {
         in++;
@@ -332,18 +316,18 @@ int highest_block(float x, float z) {
   return result;
 }
 
-int _hit_test(const Map* const map,
-              float max_distance,
-              int previous,
-              float x,
-              float y,
-              float z,
-              float vx,
-              float vy,
-              float vz,
-              int* hx,
-              int* hy,
-              int* hz) {
+static int _hit_test(const Map* const map,
+                     float max_distance,
+                     int previous,
+                     float x,
+                     float y,
+                     float z,
+                     float vx,
+                     float vy,
+                     float vz,
+                     int* hx,
+                     int* hy,
+                     int* hz) {
   const int m = 32;
   int px = 0, py = 0, pz = 0;
   for (int i = 0; i < max_distance * m; i++) {
@@ -518,7 +502,7 @@ int _gen_sign_buffer(float* data,
   char* key;
   char* line = tokenize(lines, "\n", &key);
   while (line) {
-    const int length = strlen(line);
+    const int length = (int)strlen(line);
     int line_width = string_width(line);
     {
       line_width = MIN_NUMBER(line_width, max_width);
@@ -552,7 +536,7 @@ int _gen_sign_buffer(float* data,
   return count;
 }
 
-int has_lights(const Chunk* const chunk) {
+static int has_lights(const Chunk* const chunk) {
   if (!SHOW_LIGHTS) {
     return 0;
   }
@@ -621,7 +605,7 @@ void light_fill(const char* const opaque,
   if (!force && opaque[XYZ(x, y, z)]) {
     return;
   }
-  light[XYZ(x, y, z)] = w--;
+  light[XYZ(x, y, z)] = (char)w--;
   light_fill(opaque, light, x - 1, y, z, w, 0);
   light_fill(opaque, light, x + 1, y, z, w, 0);
   light_fill(opaque, light, x, y - 1, z, w, 0);
@@ -631,9 +615,11 @@ void light_fill(const char* const opaque,
 }
 
 void compute_chunk(WorkerItem* item) {
-  char* const opaque = (char*)calloc(XZ_SIZE * XZ_SIZE * Y_SIZE, sizeof(char));
-  char* const light = (char*)calloc(XZ_SIZE * XZ_SIZE * Y_SIZE, sizeof(char));
-  char* const highest = (char*)calloc(XZ_SIZE * XZ_SIZE, sizeof(char));
+  char* const opaque =
+      (char*)calloc_or_exit(XZ_SIZE * XZ_SIZE * Y_SIZE, sizeof(char));
+  char* const light =
+      (char*)calloc_or_exit(XZ_SIZE * XZ_SIZE * Y_SIZE, sizeof(char));
+  char* const highest = (char*)calloc_or_exit(XZ_SIZE * XZ_SIZE, sizeof(char));
 
   const int ox = item->p * CHUNK_SIZE - CHUNK_SIZE - 1;
   const int oy = -1;
@@ -682,7 +668,7 @@ void compute_chunk(WorkerItem* item) {
         // END TODO
         opaque[XYZ(x, y, z)] = !is_transparent(w);
         if (opaque[XYZ(x, y, z)]) {
-          highest[XZ(x, z)] = MAX_NUMBER(highest[XZ(x, z)], y);
+          highest[XZ(x, z)] = (char)MAX_NUMBER(highest[XZ(x, z)], y);
         }
       }
     }
@@ -788,9 +774,9 @@ void compute_chunk(WorkerItem* item) {
           lights[index] = light[XYZ(x + dx, y + dy, z + dz)];
           shades[index] = 0;
           if (y + dy <= highest[XZ(x + dx, z + dz)]) {
-            for (int oy = 0; oy < 8; oy++) {
-              if (opaque[XYZ(x + dx, y + dy + oy, z + dz)]) {
-                shades[index] = 1.0 - oy * 0.125;
+            for (int above = 0; above < 8; above++) {
+              if (opaque[XYZ(x + dx, y + dy + above, z + dz)]) {
+                shades[index] = 1.0 - above * 0.125;
                 break;
               }
             }
@@ -800,9 +786,7 @@ void compute_chunk(WorkerItem* item) {
       }
     }
     float ambient_occlusion[6][4];
-    // TODO -- this shadows the other light variable.  should
-    // it be renamed?
-    float light[6][4];
+    float face_light[6][4];
     // ambient occlusion
     {
       static const int lookup3[6][4][3] = {
@@ -823,24 +807,24 @@ void compute_chunk(WorkerItem* item) {
           {{0, 3, 9, 12}, {3, 6, 12, 15}, {9, 12, 18, 21}, {12, 15, 21, 24}},
           {{2, 5, 11, 14}, {5, 8, 14, 17}, {11, 14, 20, 23}, {14, 17, 23, 26}}};
       static const float curve[4] = {0.0, 0.25, 0.5, 0.75};
-      for (int i = 0; i < 6; i++) {
+      for (int face = 0; face < 6; face++) {
         for (int j = 0; j < 4; j++) {
-          const int corner = neighbors[lookup3[i][j][0]],
-                    side1 = neighbors[lookup3[i][j][1]],
-                    side2 = neighbors[lookup3[i][j][2]],
+          const int corner = neighbors[lookup3[face][j][0]],
+                    side1 = neighbors[lookup3[face][j][1]],
+                    side2 = neighbors[lookup3[face][j][2]],
                     value = side1 && side2 ? 3 : corner + side1 + side2;
           float shade_sum = 0, light_sum = 0;
           const int is_light = lights[13] == 15;
           for (int k = 0; k < 4; k++) {
-            shade_sum += shades[lookup4[i][j][k]];
-            light_sum += lights[lookup4[i][j][k]];
+            shade_sum += shades[lookup4[face][j][k]];
+            light_sum += lights[lookup4[face][j][k]];
           }
           if (is_light) {
             light_sum = 15 * 4 * 10;
           }
-          const float total = curve[value] + shade_sum / 4.0;
-          ambient_occlusion[i][j] = MIN_NUMBER(total, 1.0);
-          light[i][j] = light_sum / 15.0 / 4.0;
+          const float occlusion = curve[value] + shade_sum / 4.0;
+          ambient_occlusion[face][j] = MIN_NUMBER(occlusion, 1.0);
+          face_light[face][j] = light_sum / 15.0 / 4.0;
         }
       }
     }
@@ -850,7 +834,7 @@ void compute_chunk(WorkerItem* item) {
         for (int b = 0; b < 4; b++) {
           min_ambient_occlusion =
               MIN_NUMBER(min_ambient_occlusion, ambient_occlusion[a][b]);
-          max_light = MAX_NUMBER(max_light, light[a][b]);
+          max_light = MAX_NUMBER(max_light, face_light[a][b]);
         }
       }
       float rotation = simplex2(ex, ez, 4, 0.5, 2) * 360;
@@ -866,7 +850,7 @@ void compute_chunk(WorkerItem* item) {
     } else {
       make_cube(data + offset,
                 ambient_occlusion,
-                light,
+                face_light,
                 f1,
                 f2,
                 f3,
@@ -896,34 +880,30 @@ void generate_chunk(Chunk* const chunk, const WorkerItem* const item) {
   chunk->miny = item->miny;
   chunk->maxy = item->maxy;
   chunk->faces = item->faces;
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  gl_del_buffer(chunk->buffer);
-  chunk->buffer = gl_gen_faces(10, item->faces, item->data);
-#endif
+  gfx_del_buffer(chunk->buffer);
+  chunk->buffer = gfx_gen_faces(10, item->faces, item->data);
 
   // generate sign buffer
   const SignList* const signs = &chunk->signs;
 
   // first pass - count characters
   int maxFaces = 0;
-  for (int i = 0; i < signs->size; i++) {
+  for (unsigned int i = 0; i < signs->size; i++) {
     const Sign* const e = signs->data + i;
-    maxFaces += strlen(e->text);
+    maxFaces += (int)strlen(e->text);
   }
 
   // second pass - generate geometry
   float* const data = malloc_faces(5, maxFaces);
   int faces = 0;
-  for (int i = 0; i < signs->size; i++) {
+  for (int i = 0; i < (int)signs->size; i++) {
     const Sign* const e = signs->data + i;
     faces +=
         _gen_sign_buffer(data + faces * 30, e->x, e->y, e->z, e->face, e->text);
   }
 
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  gl_del_buffer(chunk->sign_buffer);
-  chunk->sign_buffer = gl_gen_faces(5, faces, data);
-#endif
+  gfx_del_buffer(chunk->sign_buffer);
+  chunk->sign_buffer = gfx_gen_faces(5, faces, data);
   chunk->sign_faces = faces;
 }
 
@@ -997,7 +977,7 @@ void init_chunk(Chunk* chunk, int p, int q) {
   map_alloc(light_map, origin_x, origin_y, origin_z, 0xf);
 }
 
-void create_chunk(Chunk* chunk, int p, int q) {
+static void create_chunk(Chunk* chunk, int p, int q) {
   init_chunk(chunk, p, q);
 
   WorkerItem _item;
@@ -1013,7 +993,7 @@ void create_chunk(Chunk* chunk, int p, int q) {
   request_chunk(p, q);
 }
 
-void delete_chunks() {
+static void delete_chunks(void) {
   int count = g->chunk_count;
   const PositionAndOrientation* const positionAndOrientation1 =
       &g->players->positionAndOrientation;
@@ -1031,9 +1011,10 @@ void delete_chunks() {
     for (int j = 0; j < 3; j++) {
       const PositionAndOrientation* const positionAndOrientation =
           positionsAndOrientations[j];
-      const int p = chunked(positionAndOrientation->x);
-      const int q = chunked(positionAndOrientation->z);
-      if (chunk_distance(chunk, p, q) < g->delete_radius) {
+      if (chunk_distance(chunk,
+                         chunked(positionAndOrientation->x),
+                         chunked(positionAndOrientation->z)) <
+          g->delete_radius) {
         delete = 0;
         break;
       }
@@ -1042,10 +1023,8 @@ void delete_chunks() {
       map_free(&chunk->map);
       map_free(&chunk->lights);
       sign_list_free(&chunk->signs);
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-      gl_del_buffer(chunk->buffer);
-      gl_del_buffer(chunk->sign_buffer);
-#endif
+      gfx_del_buffer(chunk->buffer);
+      gfx_del_buffer(chunk->sign_buffer);
       const Chunk* const other_chunk = g->chunks + (--count);
       memcpy(chunk, other_chunk, sizeof(Chunk));
     }
@@ -1053,21 +1032,19 @@ void delete_chunks() {
   g->chunk_count = count;
 }
 
-void delete_all_chunks() {
+static void delete_all_chunks(void) {
   for (int i = 0; i < g->chunk_count; i++) {
     Chunk* const chunk = g->chunks + i;
     map_free(&chunk->map);
     map_free(&chunk->lights);
     sign_list_free(&chunk->signs);
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-    gl_del_buffer(chunk->buffer);
-    gl_del_buffer(chunk->sign_buffer);
-#endif
+    gfx_del_buffer(chunk->buffer);
+    gfx_del_buffer(chunk->sign_buffer);
   }
   g->chunk_count = 0;
 }
 
-void check_workers() {
+static void check_workers(void) {
   for (int i = 0; i < WORKERS; i++) {
     Worker* const worker = g->workers + i;
     mtx_lock(&worker->mtx);
@@ -1130,7 +1107,7 @@ void force_chunks(const Player* player) {
   }
 }
 
-void ensure_chunks_worker(const Player* player, Worker* worker) {
+static void ensure_chunks_worker(const Player* player, Worker* worker) {
   const PositionAndOrientation* const positionAndOrientation =
       &player->positionAndOrientation;
   float matrix[16];
@@ -1209,12 +1186,12 @@ void ensure_chunks_worker(const Player* player, Worker* worker) {
         other_chunk = find_chunk(chunk->p + dp, chunk->q + dq);
       }
       if (other_chunk) {
-        Map* const block_map = malloc(sizeof(Map));
+        Map* const block_map = malloc_or_exit(sizeof(Map));
         {
           // initialize the map
           map_copy(block_map, &other_chunk->map);
         }
-        Map* const light_map = malloc(sizeof(Map));
+        Map* const light_map = malloc_or_exit(sizeof(Map));
         {
           // initialize the map
           map_copy(light_map, &other_chunk->lights);
@@ -1232,7 +1209,7 @@ void ensure_chunks_worker(const Player* player, Worker* worker) {
   cnd_signal(&worker->cnd);
 }
 
-void ensure_chunks(const Player* player) {
+static void ensure_chunks(const Player* player) {
   check_workers();
   force_chunks(player);
   for (int i = 0; i < WORKERS; i++) {
@@ -1266,10 +1243,8 @@ int worker_run(void* arg) {
   return 0;
 }
 
-void unset_sign(int x, int y, int z) {
-  const int p = chunked(x);
-  const int q = chunked(z);
-  Chunk* const chunk = find_chunk(p, q);
+static void unset_sign(int x, int y, int z) {
+  Chunk* const chunk = find_chunk(chunked(x), chunked(z));
   if (chunk) {
     SignList* const signs = &chunk->signs;
     if (sign_list_remove_all(signs, x, y, z)) {
@@ -1281,10 +1256,8 @@ void unset_sign(int x, int y, int z) {
   }
 }
 
-void unset_sign_face(int x, int y, int z, int face) {
-  const int p = chunked(x);
-  const int q = chunked(z);
-  Chunk* const chunk = find_chunk(p, q);
+static void unset_sign_face(int x, int y, int z, int face) {
+  Chunk* const chunk = find_chunk(chunked(x), chunked(z));
   if (chunk) {
     SignList* const signs = &chunk->signs;
     if (sign_list_remove(signs, x, y, z, face)) {
@@ -1319,14 +1292,12 @@ void _set_sign(int p,
   db_insert_sign(p, q, x, y, z, face, text);
 }
 
-void set_sign(int x, int y, int z, int face, const char* text) {
-  const int p = chunked(x);
-  const int q = chunked(z);
-  _set_sign(p, q, x, y, z, face, text, 1);
+static void set_sign(int x, int y, int z, int face, const char* text) {
+  _set_sign(chunked(x), chunked(z), x, y, z, face, text, 1);
   client_sign(x, y, z, face, text);
 }
 
-void toggle_light(int x, int y, int z) {
+static void toggle_light(int x, int y, int z) {
   const int p = chunked(x);
   const int q = chunked(z);
   Chunk* const chunk = find_chunk(p, q);
@@ -1409,9 +1380,7 @@ void record_block(int x, int y, int z, int w) {
 }
 
 int get_block(int x, int y, int z) {
-  const int p = chunked(x);
-  const int q = chunked(z);
-  const Chunk* const chunk = find_chunk(p, q);
+  const Chunk* const chunk = find_chunk(chunked(x), chunked(z));
   if (chunk) {
     const Map* const map = &chunk->map;
     return map_get(map, x, y, z);
@@ -1467,9 +1436,7 @@ int render_chunks(const Player* player) {
   float planes[6][4];
   frustum_planes(planes, g->render_radius, matrix);
 
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  gl_setup_render_chunks(matrix, positionAndOrientation, light);
-#endif
+  gfx_setup_render_chunks(matrix, positionAndOrientation, light);
 
   // N.B.
   // To See what a chunk is, change this loop to
@@ -1490,19 +1457,15 @@ int render_chunks(const Player* player) {
       continue;
     }
 
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-    gl_render_chunk(chunk);
-#endif
+    gfx_render_chunk(chunk);
 
     result += chunk->faces;
   }
   return result;
 }
 
-void draw_triangles_3d_text(GLuint buffer, int count) {
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  gl_draw_triangles_3d_text(buffer, count);
-#endif
+void draw_triangles_3d_text(uint32_t buffer, int count) {
+  gfx_draw_triangles_3d_text(buffer, count);
 }
 
 void render_signs(const Player* player) {
@@ -1525,9 +1488,7 @@ void render_signs(const Player* player) {
   float planes[6][4];
   frustum_planes(planes, g->render_radius, matrix);
 
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  gl_setup_render_signs(matrix);
-#endif
+  gfx_setup_render_signs(matrix);
 
   for (int i = 0; i < g->chunk_count; i++) {
     const Chunk* const chunk = g->chunks + i;
@@ -1537,13 +1498,11 @@ void render_signs(const Player* player) {
     if (!chunk_visible(planes, chunk->p, chunk->q, chunk->miny, chunk->maxy)) {
       continue;
     }
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-    gl_render_signs(chunk);
-#endif
+    gfx_render_signs(chunk);
   }
 }
 
-void render_sign(const Player* player) {
+static void render_sign(const Player* player) {
   if (!g->typing || g->typing_buffer[0] != CRAFT_KEY_SIGN) {
     return;
   }
@@ -1566,9 +1525,7 @@ void render_sign(const Player* player) {
                 g->ortho,
                 g->render_radius);
 
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  gl_render_sign(matrix, x, y, z, face);
-#endif
+  gfx_render_sign(matrix, x, y, z, face);
 }
 
 void render_players(const Player* player) {
@@ -1587,9 +1544,7 @@ void render_players(const Player* player) {
                 g->ortho,
                 g->render_radius);
 
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  gl_setup_render_players(matrix, positionAndOrientation);
-#endif
+  gfx_setup_render_players(matrix, positionAndOrientation);
 
   for (int i = 0; i < g->player_count; i++) {
     const Player* const other_player = g->players + i;
@@ -1598,14 +1553,12 @@ void render_players(const Player* player) {
       if (other_player->buffer == 0) {
         continue;
       }
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-      gl_render_player(other_player);
-#endif
+      gfx_render_player(other_player);
     }
   }
 }
 
-void render_sky(const Player* player, GLuint buffer) {
+void render_sky(const Player* player, uint32_t buffer) {
   const PositionAndOrientation* const positionAndOrientation =
       &player->positionAndOrientation;
   float matrix[16];
@@ -1621,18 +1574,14 @@ void render_sky(const Player* player, GLuint buffer) {
                 0,
                 g->render_radius);
 
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  gl_render_sky(buffer, matrix);
-#endif
+  gfx_render_sky(buffer, matrix);
 }
 
-void draw_lines(GLuint buffer, int components, int count) {
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  gl_draw_lines(buffer, components, count);
-#endif
+void draw_lines(uint32_t buffer, int components, int count) {
+  gfx_draw_lines(buffer, components, count);
 }
 
-void render_wireframe(const Player* player) {
+static void render_wireframe(const Player* player) {
   const PositionAndOrientation* const positionAndOrientation =
       &player->positionAndOrientation;
   float matrix[16];
@@ -1658,9 +1607,7 @@ void render_wireframe(const Player* player) {
                     &hy,
                     &hz);
   if (is_obstacle(hw)) {
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-    gl_render_wireframe(matrix, hx, hy, hz);
-#endif
+    gfx_render_wireframe(matrix, hx, hy, hz);
   }
 }
 
@@ -1671,9 +1618,7 @@ void render_text(int justify, float x, float y, float n, const char* text) {
 
   float matrix[16];
   set_matrix_2d(matrix, g->width, g->height);
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-  gl_render_text(matrix, justify, x, y, n, text);
-#endif
+  gfx_render_text(matrix, justify, x, y, n, text);
 }
 
 void add_message(const char* text) {
@@ -1682,7 +1627,7 @@ void add_message(const char* text) {
   g->message_index = (g->message_index + 1) % MAX_MESSAGES;
 }
 
-void login() {
+void login(void) {
   char username[128] = {0};
   char identity_token[128] = {0};
   char access_token[128] = {0};
@@ -1701,12 +1646,12 @@ void login() {
   }
 }
 
-void copy() {
+void copy(void) {
   memcpy(&g->copy0, &g->block0, sizeof(Block));
   memcpy(&g->copy1, &g->block1, sizeof(Block));
 }
 
-void paste() {
+void paste(void) {
   const Block* const c1 = &g->copy1;
   const Block* const c2 = &g->copy0;
   const Block* const p1 = &g->block1;
@@ -1887,14 +1832,14 @@ void parse_command(const char* buffer, int forward) {
   int server_port = DEFAULT_PORT;
   char filename[MAX_PATH_LENGTH];
   int radius, count, xc, yc, zc;
-  if (sscanf(buffer, "/identity %128s %128s", username, token) == 2) {
+  if (sscanf(buffer, "/identity %127s %127s", username, token) == 2) {
     db_auth_set(username, token);
     add_message("Successfully imported identity token!");
     login();
   } else if (strcmp(buffer, "/logout") == 0) {
     db_auth_select_none();
     login();
-  } else if (sscanf(buffer, "/login %128s", username) == 1) {
+  } else if (sscanf(buffer, "/login %127s", username) == 1) {
     if (db_auth_select(username)) {
       login();
     } else {
@@ -1906,15 +1851,20 @@ void parse_command(const char* buffer, int forward) {
     g->mode = MODE_ONLINE;
     strncpy(g->server_addr, server_addr, MAX_ADDR_LENGTH);
     g->server_port = server_port;
-    snprintf(g->db_path,
-             MAX_PATH_LENGTH,
-             "cache.%s.%d.db",
-             g->server_addr,
-             g->server_port);
+    if (snprintf(g->db_path,
+                 MAX_PATH_LENGTH,
+                 "cache.%s.%d.db",
+                 g->server_addr,
+                 g->server_port) >= MAX_PATH_LENGTH) {
+      fprintf(stderr, "database path truncated to %s\n", g->db_path);
+    }
   } else if (sscanf(buffer, "/offline %128s", filename) == 1) {
     g->mode_changed = 1;
     g->mode = MODE_OFFLINE;
-    snprintf(g->db_path, MAX_PATH_LENGTH, "%s.db", filename);
+    if (snprintf(g->db_path, MAX_PATH_LENGTH, "%s.db", filename) >=
+        MAX_PATH_LENGTH) {
+      fprintf(stderr, "database path truncated to %s\n", g->db_path);
+    }
   } else if (strcmp(buffer, "/offline") == 0) {
     g->mode_changed = 1;
     g->mode = MODE_OFFLINE;
@@ -1966,7 +1916,7 @@ void parse_command(const char* buffer, int forward) {
   }
 }
 
-void on_light() {
+void on_light(void) {
   const PositionAndOrientation* const positionAndOrientation =
       &g->players->positionAndOrientation;
   int hx, hy, hz;
@@ -1984,7 +1934,7 @@ void on_light() {
   }
 }
 
-void on_left_click() {
+void on_left_click(void) {
   const PositionAndOrientation* const positionAndOrientation =
       &g->players->positionAndOrientation;
   int hx, hy, hz;
@@ -2006,7 +1956,7 @@ void on_left_click() {
   }
 }
 
-void on_right_click() {
+void on_right_click(void) {
   const PositionAndOrientation* const positionAndOrientation =
       &g->players->positionAndOrientation;
   int hx, hy, hz;
@@ -2033,7 +1983,7 @@ void on_right_click() {
   }
 }
 
-void on_middle_click() {
+void on_middle_click(void) {
   const PositionAndOrientation* const positionAndOrientation =
       &g->players->positionAndOrientation;
   int hx, hy, hz;
@@ -2055,13 +2005,14 @@ void on_middle_click() {
 }
 
 void on_key(GLFWwindow* window, int key, int scancode, int action, int mods) {
+  (void)scancode;  // fixed by the GLFW key-callback signature
   const int control = mods & (GLFW_MOD_CONTROL | GLFW_MOD_SUPER);
   if (action == GLFW_RELEASE) {
     return;
   }
   if (key == GLFW_KEY_BACKSPACE) {
     if (g->typing) {
-      int n = strlen(g->typing_buffer);
+      int n = (int)strlen(g->typing_buffer);
       if (n > 0) {
         g->typing_buffer[n - 1] = '\0';
       }
@@ -2084,7 +2035,7 @@ void on_key(GLFWwindow* window, int key, int scancode, int action, int mods) {
   if (key == GLFW_KEY_ENTER) {
     if (g->typing) {
       if (mods & GLFW_MOD_SHIFT) {
-        int n = strlen(g->typing_buffer);
+        int n = (int)strlen(g->typing_buffer);
         if (n < MAX_TEXT_LENGTH - 1) {
           g->typing_buffer[n] = '\r';
           g->typing_buffer[n + 1] = '\0';
@@ -2151,6 +2102,7 @@ void on_key(GLFWwindow* window, int key, int scancode, int action, int mods) {
 }
 
 void on_char(GLFWwindow* window, unsigned int u) {
+  (void)window;  // fixed by the GLFW char-callback signature
   if (g->suppress_char) {
     g->suppress_char = 0;
     return;
@@ -2158,7 +2110,7 @@ void on_char(GLFWwindow* window, unsigned int u) {
   if (g->typing) {
     if (u >= 32 && u < 128) {
       char c = (char)u;
-      int n = strlen(g->typing_buffer);
+      int n = (int)strlen(g->typing_buffer);
       if (n < MAX_TEXT_LENGTH - 1) {
         g->typing_buffer[n] = c;
         g->typing_buffer[n + 1] = '\0';
@@ -2183,6 +2135,9 @@ void on_char(GLFWwindow* window, unsigned int u) {
 }
 
 void on_scroll(GLFWwindow* window, double xdelta, double ydelta) {
+  // window and xdelta are fixed by the GLFW scroll-callback signature.
+  (void)window;
+  (void)xdelta;
   static double ypos = 0;
   ypos += ydelta;
   if (ypos < -SCROLL_THRESHOLD) {
@@ -2234,7 +2189,7 @@ void on_mouse_button(GLFWwindow* window, int button, int action, int mods) {
   }
 }
 
-void handle_orientation_input() {
+static void handle_orientation_input(void) {
   int exclusive =
       glfwGetInputMode(g->window, GLFW_CURSOR) == GLFW_CURSOR_DISABLED;
   static double px = 0;
@@ -2286,7 +2241,7 @@ void handle_orientation_input() {
   }
 }
 
-void handle_movement(double dt) {
+static void handle_movement(double dt) {
   static float dy = 0;
   PositionAndOrientation* const positionAndOrientation =
       &g->players->positionAndOrientation;
@@ -2393,25 +2348,25 @@ void handle_movement(double dt) {
               py = positionAndOrientation->y - ny,
               pz = positionAndOrientation->z - nz, pad = 0.25;
         const int height = 2;
-        for (int dy = 0; dy < height; dy++) {
-          if (px < -pad && is_obstacle(map_get(map, nx - 1, ny - dy, nz))) {
+        for (int level = 0; level < height; level++) {
+          if (px < -pad && is_obstacle(map_get(map, nx - 1, ny - level, nz))) {
             positionAndOrientation->x = nx - pad;
           }
-          if (px > pad && is_obstacle(map_get(map, nx + 1, ny - dy, nz))) {
+          if (px > pad && is_obstacle(map_get(map, nx + 1, ny - level, nz))) {
             positionAndOrientation->x = nx + pad;
           }
-          if (py < -pad && is_obstacle(map_get(map, nx, ny - dy - 1, nz))) {
+          if (py < -pad && is_obstacle(map_get(map, nx, ny - level - 1, nz))) {
             positionAndOrientation->y = ny - pad;
             collide = 1;
           }
-          if (py > pad && is_obstacle(map_get(map, nx, ny - dy + 1, nz))) {
+          if (py > pad && is_obstacle(map_get(map, nx, ny - level + 1, nz))) {
             positionAndOrientation->y = ny + pad;
             collide = 1;
           }
-          if (pz < -pad && is_obstacle(map_get(map, nx, ny - dy, nz - 1))) {
+          if (pz < -pad && is_obstacle(map_get(map, nx, ny - level, nz - 1))) {
             positionAndOrientation->z = nz - pad;
           }
-          if (pz > pad && is_obstacle(map_get(map, nx, ny - dy, nz + 1))) {
+          if (pz > pad && is_obstacle(map_get(map, nx, ny - level, nz + 1))) {
             positionAndOrientation->z = nz + pad;
           }
         }
@@ -2429,7 +2384,7 @@ void handle_movement(double dt) {
   }
 }
 
-void parse_buffer(char* buffer) {
+static void parse_buffer(char* buffer) {
   Player* const me = g->players;
   PositionAndOrientation* const positionAndOrientation =
       &g->players->positionAndOrientation;
@@ -2494,9 +2449,7 @@ void parse_buffer(char* buffer) {
       Player* const player = find_player(pid);
       if (player) {
         int count = g->player_count;
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-        gl_del_buffer(player->buffer);
-#endif
+        gfx_del_buffer(player->buffer);
         const Player* const other_player = g->players + (--count);
         memcpy(player, other_player, sizeof(Player));
         g->player_count = count;
@@ -2523,29 +2476,36 @@ void parse_buffer(char* buffer) {
       const char* const text = line + 2;
       add_message(text);
     }
-    char format[64];
-    snprintf(format, sizeof(format), "N,%%d,%%%ds", MAX_NAME_LENGTH - 1);
+    // Each scan width is one byte short of its buffer, for the NUL.
+    _Static_assert(MAX_NAME_LENGTH == 32,
+                   "the N, format scans at most 31 bytes");
     char name[MAX_NAME_LENGTH];
-    if (sscanf(line, format, &pid, name) == 2) {
+    if (sscanf(line, "N,%d,%31s", &pid, name) == 2) {
       Player* const player = find_player(pid);
       if (player) {
         strncpy(player->name, name, MAX_NAME_LENGTH);
       }
     }
-    snprintf(format,
-             sizeof(format),
-             "S,%%d,%%d,%%d,%%d,%%d,%%d,%%%d[^\n]",
-             MAX_SIGN_LENGTH - 1);
+    _Static_assert(MAX_SIGN_LENGTH == 64,
+                   "the S, format scans at most 63 bytes");
     int face;
     char text[MAX_SIGN_LENGTH] = {0};
-    if (sscanf(line, format, &bp, &bq, &bx, &by, &bz, &face, text) >= 6) {
+    if (sscanf(line,
+               "S,%d,%d,%d,%d,%d,%d,%63[^\n]",
+               &bp,
+               &bq,
+               &bx,
+               &by,
+               &bz,
+               &face,
+               text) >= 6) {
       _set_sign(bp, bq, bx, by, bz, face, text, 0);
     }
     line = tokenize(NULL, "\n", &key);
   }
 }
 
-void reset_model() {
+static void reset_model(void) {
   memset(g->chunks, 0, sizeof(Chunk) * MAX_CHUNKS);
   g->chunk_count = 0;
   memset(g->players, 0, sizeof(Player) * MAX_PLAYERS);
@@ -2564,10 +2524,10 @@ void reset_model() {
 }
 
 // returns -1 on failure
-int initialize_craft(int argc, char** argv) {
+static int initialize_craft(int argc, char** argv) {
   // INITIALIZATION //
   curl_global_init(CURL_GLOBAL_DEFAULT);
-  srand(time(NULL));
+  srand((unsigned int)time(NULL));
   rand();
   // WINDOW INITIALIZATION //
   if (!glfwInit()) {
@@ -2575,21 +2535,6 @@ int initialize_craft(int argc, char** argv) {
   }
   // create window
   {
-#ifdef ENABLE_VULKAN_RENDERER
-    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    g->window = glfwCreateWindow(1280,
-                                 720,
-                                 "Dear ImGui GLFW+Vulkan example",
-                                 NULL,
-                                 NULL);
-
-    // Setup Vulkan
-    if (!glfwVulkanSupported()) {
-      printf("GLFW: Vulkan Not Supported\n");
-      return -1;
-    }
-#else
-    // initialize g->window
     int window_width = WINDOW_WIDTH;
     int window_height = WINDOW_HEIGHT;
     GLFWmonitor* monitor = NULL;
@@ -2600,17 +2545,26 @@ int initialize_craft(int argc, char** argv) {
       window_width = modes[mode_count - 1].width;
       window_height = modes[mode_count - 1].height;
     }
+#ifdef ENABLE_VULKAN_RENDERER
+    // gfx_init creates the Vulkan surface; the window has no GL context.
+    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+    g->window =
+        glfwCreateWindow(window_width, window_height, "Craft", monitor, NULL);
+    if (!g->window) {
+      glfwTerminate();
+      return -1;
+    }
+#else
+    // An OpenGL 4.6 core context, else 3.3 core.
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
+    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
     g->window =
         glfwCreateWindow(window_width, window_height, "Craft", monitor, NULL);
     if (!g->window) {
       glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
       glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-      glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-      glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
       g->window =
           glfwCreateWindow(window_width, window_height, "Craft", monitor, NULL);
 
@@ -2621,32 +2575,28 @@ int initialize_craft(int argc, char** argv) {
     }
 #endif
 
-    glfwMakeContextCurrent(g->window);
-    glfwSwapInterval(VSYNC);
     glfwSetInputMode(g->window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     glfwSetKeyCallback(g->window, on_key);
     glfwSetCharCallback(g->window, on_char);
     glfwSetMouseButtonCallback(g->window, on_mouse_button);
     glfwSetScrollCallback(g->window, on_scroll);
 
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-    if (-1 == gl_graphics_loader_init()) {
+    if (-1 == gfx_init()) {
       return -1;
     }
-    gl_initiliaze_global_state();
-    gl_initiliaze_textures();
-#endif
 
     // CHECK COMMAND LINE ARGUMENTS //
     if (argc == 2 || argc == 3) {
       g->mode = MODE_ONLINE;
       strncpy(g->server_addr, argv[1], MAX_ADDR_LENGTH);
       g->server_port = argc == 3 ? atoi(argv[2]) : DEFAULT_PORT;
-      snprintf(g->db_path,
-               MAX_PATH_LENGTH,
-               "cache.%s.%d.db",
-               g->server_addr,
-               g->server_port);
+      if (snprintf(g->db_path,
+                   MAX_PATH_LENGTH,
+                   "cache.%s.%d.db",
+                   g->server_addr,
+                   g->server_port) >= MAX_PATH_LENGTH) {
+        fprintf(stderr, "database path truncated to %s\n", g->db_path);
+      }
     } else {
       g->mode = MODE_OFFLINE;
       snprintf(g->db_path, MAX_PATH_LENGTH, "%s", DB_PATH);
@@ -2679,7 +2629,7 @@ int main(int argc, char** argv) {
   }
 
   // initialize IMGUI
-  gui_init(g->window);
+  gui_init();
 
   // OUTER LOOP //
   int running = 1;
@@ -2711,7 +2661,7 @@ int main(int argc, char** argv) {
     double last_commit = glfwGetTime();
     double last_update = glfwGetTime();
 
-    GLuint sky_buffer = gen_sky_buffer();
+    uint32_t sky_buffer = gen_sky_buffer();
 
     Player* const me = g->players;
     PositionAndOrientation* const positionAndOrientation =
@@ -2753,9 +2703,7 @@ int main(int argc, char** argv) {
       }
 
       glfwGetFramebufferSize(g->window, &g->width, &g->height);
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-      gl_viewport(0, 0, g->width, g->height);
-#endif
+      gfx_viewport(0, 0, g->width, g->height);
 
       glfwPollEvents();
 
@@ -2815,9 +2763,7 @@ int main(int argc, char** argv) {
       g->observe1 = g->observe1 % g->player_count;
       g->observe2 = g->observe2 % g->player_count;
       delete_chunks();
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-      gl_del_buffer(me->buffer);
-#endif
+      gfx_del_buffer(me->buffer);
       me->buffer = gen_player_buffer(positionAndOrientation->x,
                                      positionAndOrientation->y,
                                      positionAndOrientation->z,
@@ -2857,16 +2803,13 @@ int main(int argc, char** argv) {
 
       // RENDER 3-D SCENE //
 
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-      gl_clear_color_buffer();
-      gl_clear_depth_buffer();
-#endif
+      gfx_begin_frame();
+      gfx_clear_color_buffer();
+      gfx_clear_depth_buffer();
       if (do_render_sky) {
         render_sky(player, sky_buffer);
       }
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-      gl_clear_depth_buffer();
-#endif
+      gfx_clear_depth_buffer();
       int face_count = 0;  // default value
       if (do_render_chunks) {
         face_count = render_chunks(player);
@@ -2881,31 +2824,23 @@ int main(int argc, char** argv) {
       }
 
       // RENDER HUD //
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-      gl_clear_depth_buffer();
-#endif
+      gfx_clear_depth_buffer();
       if (SHOW_CROSSHAIRS) {
         // render crosshairs
         float matrix[16];
         set_matrix_2d(matrix, g->width, g->height);
-        GLuint crosshair_buffer;
+        uint32_t crosshair_buffer;
         {
           // initialize crosshair_buffer
           const int x = g->width / 2, y = g->height / 2, p = 10 * g->scale;
           float data[] = {x, y - p, x, y + p, x - p, y, x + p, y};
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-          crosshair_buffer = gl_gen_buffer(sizeof(data), data);
-#endif
+          crosshair_buffer = gfx_gen_buffer(sizeof(data), data);
         }
 
         if (do_render_crosshairs) {
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-          gl_render_crosshairs(crosshair_buffer, matrix);
-#endif
+          gfx_render_crosshairs(crosshair_buffer, matrix);
         }
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-        gl_del_buffer(crosshair_buffer);
-#endif
+        gfx_del_buffer(crosshair_buffer);
       }
       if (SHOW_ITEM) {
         // render item
@@ -2913,23 +2848,19 @@ int main(int argc, char** argv) {
         set_matrix_item(matrix, g->width, g->height, g->scale);
 
         if (do_render_item) {
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-          gl_render_item(matrix);
-#endif
+          gfx_render_item(matrix);
         }
 
         int w = items[g->item_index];
         if (is_plant(w)) {
-          GLuint plant_buffer;
+          uint32_t plant_buffer;
           {
             // initialize plant buffer
             const float x = 0, y = 0, z = 0, n = 0.5;
             float* const data = malloc_faces(10, 4);
             float ambient_occlusion = 0, light = 1;
             make_plant(data, ambient_occlusion, light, x, y, z, n, w, 45);
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-            plant_buffer = gl_gen_faces(10, 4, data);
-#endif
+            plant_buffer = gfx_gen_faces(10, 4, data);
           }
           // TODO -
           // make and initilize the VAO once at initilization time.
@@ -2942,16 +2873,12 @@ int main(int argc, char** argv) {
           // draw plant
           if (plant_buffer != 0) {
             if (do_render_plant) {
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-              gl_render_plant(plant_buffer);
-#endif
+              gfx_render_plant(plant_buffer);
             }
           }
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-          gl_del_buffer(plant_buffer);
-#endif
+          gfx_del_buffer(plant_buffer);
         } else {
-          GLuint cube_buffer;
+          uint32_t cube_buffer;
           {
             // initilize cube_buffer
             const float x = 0, y = 0, z = 0, n = 0.5;
@@ -2977,21 +2904,15 @@ int main(int argc, char** argv) {
                       z,
                       n,
                       w);
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-            cube_buffer = gl_gen_faces(10, 6, data);
-#endif
+            cube_buffer = gfx_gen_faces(10, 6, data);
           }
           // draw cube buffer
           if (cube_buffer != 0) {
             if (do_render_cube) {
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-              gl_render_cube(cube_buffer);
-#endif
+              gfx_render_cube(cube_buffer);
             }
           }
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-          gl_del_buffer(cube_buffer);
-#endif
+          gfx_del_buffer(cube_buffer);
         }
       }
 
@@ -3055,14 +2976,12 @@ int main(int argc, char** argv) {
         int pw = 256 * g->scale, ph = 256 * g->scale, offset = 32 * g->scale,
             pad = 3 * g->scale, sw = pw + pad * 2, sh = ph + pad * 2;
 
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-        gl_enable_scissor_test();
-        gl_scissor(g->width - sw - offset + pad, offset - pad, sw, sh);
-        gl_clear_color_buffer();
-        gl_disable_scissor_test();
-        gl_clear_depth_buffer();
-        gl_viewport(g->width - pw - offset, offset, pw, ph);
-#endif
+        gfx_enable_scissor_test();
+        gfx_scissor(g->width - sw - offset + pad, offset - pad, sw, sh);
+        gfx_clear_color_buffer();
+        gfx_disable_scissor_test();
+        gfx_clear_depth_buffer();
+        gfx_viewport(g->width - pw - offset, offset, pw, ph);
 
         g->width = pw;
         g->height = ph;
@@ -3072,17 +2991,13 @@ int main(int argc, char** argv) {
         if (do_render_sky) {
           render_sky(player, sky_buffer);
         }
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-        gl_clear_depth_buffer();
-#endif
+        gfx_clear_depth_buffer();
         if (do_render_chunks) {
           render_chunks(player);
         }
         render_signs(player);
         render_players(player);
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-        gl_clear_depth_buffer();
-#endif
+        gfx_clear_depth_buffer();
         if (SHOW_PLAYER_NAMES) {
           render_text(ALIGN_CENTER, pw / 2, ts, ts, player->name);
         }
@@ -3093,7 +3008,7 @@ int main(int argc, char** argv) {
       }
 
       // SWAP AND POLL //
-      glfwSwapBuffers(g->window);
+      gfx_end_frame();
       if (glfwWindowShouldClose(g->window)) {
         running = 0;
         break;
@@ -3103,8 +3018,6 @@ int main(int argc, char** argv) {
         break;
       }
     }
-
-    gui_cleanup();
 
     // SHUTDOWN //
     db_save_state(positionAndOrientation->x,
@@ -3116,22 +3029,20 @@ int main(int argc, char** argv) {
     db_disable();
     client_stop();
     client_disable();
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-    gl_del_buffer(sky_buffer);
-#endif
+    gfx_del_buffer(sky_buffer);
     delete_all_chunks();
     // delete all players
     {
       for (int i = 0; i < g->player_count; i++) {
         const Player* const player = g->players + i;
-#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
-        gl_del_buffer(player->buffer);
-#endif
+        gfx_del_buffer(player->buffer);
       }
       g->player_count = 0;
     }
   }
 
+  gui_cleanup();
+  gfx_shutdown();
   glfwDestroyWindow(g->window);
   glfwTerminate();
   curl_global_cleanup();

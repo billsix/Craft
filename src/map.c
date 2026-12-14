@@ -21,6 +21,7 @@
  */
 
 #include "map.h"
+#include "util.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -63,13 +64,17 @@ int hash(int x, int y, int z) {
  * Initialize the struct.
  *
  */
-void map_alloc(Map* map, int origin_x, int origin_y, int origin_z, int mask) {
+void map_alloc(Map* map,
+               int origin_x,
+               int origin_y,
+               int origin_z,
+               unsigned int mask) {
   map->origin_x = origin_x;
   map->origin_y = origin_y;
   map->origin_z = origin_z;
   map->mask = mask;
   map->size = 0;
-  map->data = (MapEntry*)calloc(map->mask + 1, sizeof(MapEntry));
+  map->data = (MapEntry*)calloc_or_exit(map->mask + 1, sizeof(MapEntry));
 }
 
 /*
@@ -87,7 +92,7 @@ void map_copy(Map* dst, const Map* src) {
   dst->origin_z = src->origin_z;
   dst->mask = src->mask;
   dst->size = src->size;
-  dst->data = (MapEntry*)calloc(dst->mask + 1, sizeof(MapEntry));
+  dst->data = (MapEntry*)calloc_or_exit(dst->mask + 1, sizeof(MapEntry));
   memcpy(dst->data, src->data, (dst->mask + 1) * sizeof(MapEntry));
 }
 
@@ -100,7 +105,7 @@ void map_copy(Map* dst, const Map* src) {
  * w == 0 on a key that is not present is a no-op (there is no real deletion).
  */
 int map_set(Map* map, int x, int y, int z, int w) {
-  unsigned int index = hash(x, y, z) & map->mask;
+  unsigned int index = (unsigned int)hash(x, y, z) & map->mask;
   x -= map->origin_x;
   y -= map->origin_y;
   z -= map->origin_z;
@@ -116,14 +121,14 @@ int map_set(Map* map, int x, int y, int z, int w) {
   }
   if (overwrite) {
     if (entry->e.w != w) {
-      entry->e.w = w;
+      entry->e.w = (char)w;
       return 1;
     }
   } else if (w) {
-    entry->e.x = x;
-    entry->e.y = y;
-    entry->e.z = z;
-    entry->e.w = w;
+    entry->e.x = (unsigned char)x;
+    entry->e.y = (unsigned char)y;
+    entry->e.z = (unsigned char)z;
+    entry->e.w = (char)w;
     map->size++;
     if (map->size * 2 > map->mask) {
       map_grow(map);
@@ -134,7 +139,7 @@ int map_set(Map* map, int x, int y, int z, int w) {
 }
 
 int map_get(const Map* const map, int x, int y, int z) {
-  unsigned int index = hash(x, y, z) & map->mask;
+  unsigned int index = (unsigned int)hash(x, y, z) & map->mask;
   x -= map->origin_x;
   y -= map->origin_y;
   z -= map->origin_z;
@@ -159,7 +164,7 @@ void map_grow(Map* map) {
   new_map.origin_z = map->origin_z;
   new_map.mask = (map->mask << 1) | 1;
   new_map.size = 0;
-  new_map.data = (MapEntry*)calloc(new_map.mask + 1, sizeof(MapEntry));
+  new_map.data = (MapEntry*)calloc_or_exit(new_map.mask + 1, sizeof(MapEntry));
   for (unsigned int i = 0; i <= map->mask; i++) {
     const MapEntry* const entry = map->data + i;
     if (EMPTY_ENTRY(entry)) {

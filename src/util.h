@@ -23,6 +23,8 @@
 #ifndef _util_h_
 #define _util_h_
 
+#include <stddef.h>
+
 #define PI 3.14159265359
 #define DEGREES(radians) ((radians) * 180 / PI)
 #define RADIANS(degrees) ((degrees) * PI / 180)
@@ -44,7 +46,13 @@ typedef struct {
 } FPS;
 
 int rand_int(int n);
-double rand_double();
+double rand_double(void);
+
+// Allocation that does not return NULL: on exhaustion it prints the request
+// size and exits, as Craft does for its other fatal errors. The caller owns the
+// result and releases it with free().
+void* malloc_or_exit(size_t size);
+void* calloc_or_exit(size_t count, size_t size);
 void update_fps(FPS* fps);
 char* load_file(const char* path);
 void flip_image_vertical(unsigned char* data,

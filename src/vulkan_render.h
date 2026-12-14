@@ -20,83 +20,42 @@
  * SOFTWARE.
  */
 
+// What the Vulkan backend shares with gui-vulkan.cpp, which draws the Dear
+// ImGui overlay into the backend's render pass. main.c uses gfx.h only.
+
 #ifndef _vulkan_render_h_
 #define _vulkan_render_h_
 
-void vulkan_viewport(uint32_t x_min,
-                     uint32_t y_min,
-                     uint32_t x_width,
-                     uint32_t y_width);
+#include <stdint.h>
 
-void vulkan_clear_depth_buffer();
-void vulkan_clear_color_buffer();
+#include <vulkan/vulkan.h>
 
-void vulkan_enable_scissor_test();
-void vulkan_disable_scissor_test();
+#include "util.h"
 
-void vulkan_scissor(uint32_t x_min,
-                    uint32_t y_min,
-                    uint32_t x_width,
-                    uint32_t y_height);
+BEGIN_C_DECL
 
-uint32_t vulkan_gen_buffer(size_t size, const float* const data);
-void vulkan_del_buffer(uint32_t buffer);
-uint32_t vulkan_gen_faces(int components, int faces, float* data);
-uint32_t vulkan_make_shader(uint32_t type, const char* source);
-uint32_t vulkan_load_shader(uint32_t type, const char* path);
-uint32_t vulkan_make_program(uint32_t shader1, uint32_t shader2);
-uint32_t vulkan_load_program(const char* path1, const char* path2);
-void vulkan_load_png_texture(const char* file_name);
+typedef struct {
+  VkInstance instance;
+  VkPhysicalDevice physical_device;
+  VkDevice device;
+  uint32_t queue_family;
+  VkQueue queue;
+  VkRenderPass render_pass;
+  uint32_t min_image_count;
+  uint32_t image_count;
+} Vulkan_Context;
 
-int vulkan_graphics_loader_init();
-void vulkan_initiliaze_global_state();
-void vulkan_initiliaze_textures();
+// Valid from gfx_init until gfx_shutdown.
+const Vulkan_Context* vulkan_context(void);
 
-void vulkan_setup_render_chunks(
-    const float* const matrix,
-    const PositionAndOrientation* const positionAndOrientation,
-    float light);
+// The command buffer of the frame being recorded, inside the render pass;
+// VK_NULL_HANDLE between gfx_end_frame and the next gfx_begin_frame, and for a
+// frame that is skipped (a minimized window).
+VkCommandBuffer vulkan_frame_command_buffer(void);
 
-void vulkan_render_chunk(const Chunk* const chunk);
+// Exits with a message when result is an error.
+void vulkan_check(VkResult result);
 
-void vulkan_draw_triangles_3d_text(uint32_t buffer, int count);
-
-void vulkan_setup_render_signs(const float* const matrix);
-
-void vulkan_render_signs(const Chunk* const chunk);
-
-void vulkan_render_sign(const float* const matrix,
-                        int x,
-                        int y,
-                        int z,
-                        int face);
-
-void vulkan_setup_render_players(
-    const float* const matrix,
-    const PositionAndOrientation* const positionAndOrientation);
-
-void vulkan_render_player(const Player* const other_player);
-
-void vulkan_render_sky(uint32_t buffer, const float* const matrix);
-
-void vulkan_draw_lines(uint32_t buffer, int components, int count);
-
-void vulkan_render_wireframe(const float* const matrix, int hx, int hy, int hz);
-
-void vulkan_render_text(const float* const matrix,
-                        int justify,
-                        float x,
-                        float y,
-                        float n,
-                        const char* const text);
-
-void vulkan_render_item(const float* const matrix);
-
-void vulkan_render_plant(uint32_t plant_buffer);
-
-void vulkan_render_cube(uint32_t cube_buffer);
-
-void vulkan_render_crosshairs(uint32_t crosshair_buffer,
-                              const float* const matrix);
+END_C_DECL
 
 #endif

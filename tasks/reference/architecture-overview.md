@@ -3,18 +3,18 @@
 **Reference document** — the deeper, `file:line`-anchored companion to the high-level
 map in the repo `CLAUDE.md`. Read this to get oriented before touching a subsystem. Not
 a task; update in place. Created 2026-08-27 (William Emerison Six <billsix@gmail.com>)
-from a fan-out read of the whole tree (commit `f59081f3`); every "live/dead" verdict
+from a fan-out read of the whole tree (commit `409a3099`); every "live/dead" verdict
 below was re-verified against the source, not taken from a single read. Companion to the
 per-subsystem craft task docs in `tasks/`.
 
 ## What Craft is
 
-A voxel ("Minecraft-like") engine in **C11 + C++17**, forked from Michael Fogleman's
-Craft (2013) by William Emerison Six (2020). A real-time GLFW + modern-OpenGL app: opens
-a window, needs a GL (or Vulkan) context, runs an input-driven event loop. **No headless
-mode**; the only automated coverage is the sanitizer smoke test over the GL-free core.
-~8,400 lines of first-party C/C++ in `src/` plus a Python multiplayer server. Build is
-CMake (≥4.0); `Makefile` is a thin wrapper.
+A voxel ("Minecraft-like") engine in **C (C11 syntax; the Meson build compiles gnu23) +
+C++17**, forked from Michael Fogleman's Craft (2013) by William Emerison Six (2020). A
+real-time GLFW + modern-OpenGL app: opens a window, needs a GL (or Vulkan) context, runs
+an input-driven event loop. **No headless mode**; the only automated coverage is the
+sanitizer smoke test over the GL-free core. ~8,400 lines of first-party C/C++ in `src/`
+plus a Python multiplayer server. Build is CMake (≥4.0); `Makefile` is a thin wrapper.
 
 **The fork's central idea:** a **compile-time-selected render backend**. `main.c` is
 written against a backend-agnostic API; `gl_render.{c,h}` and `vulkan_render.{c,h}`
@@ -117,25 +117,29 @@ and CMake compiles exactly one in.
 
 ## Rendering (`gl_render.c` 691, the live backend)
 
-- **The seam:** `gl_render.h` / `vulkan_render.h` are the **same 30-function contract**
-  (viewport/clear, buffer/shader/program/texture setup, `*_render_chunk`,
-  signs/players/sky/lines/text/…). Selection is two-level: the CMake option decides
-  which TU compiles, and each file's whole body is wrapped in `#ifdef ENABLE_*_RENDERER`
-  (`gl_render.c:25…691`, `vulkan_render.c:25…127`). `gui.cpp` (panel content) compiles
-  unconditionally; only the backend gui (`gui-gl.cpp`/`gui-vulkan.cpp`) is swapped.
+- **The seam:** `src/gfx.h` is the backend contract (init/shutdown, begin/end frame,
+  viewport/clear/scissor, buffers, one setup and draw call per kind of thing drawn), all
+  `gfx_*`. `gl_render.c` and `vulkan_render.c` each define the whole set and the build
+  links exactly one, so `main.c` has no `#ifdef` per call. Each backend file's body is
+  also wrapped in `#ifdef ENABLE_*_RENDERER`. `gui.cpp` (panel content) compiles
+  unconditionally; only the backend gui (`gui-gl.cpp`/`gui-vulkan.cpp`) is swapped. See
+  `tasks/reference/adding-a-graphics-backend.md`.
 - **GL path:** four shader programs — **block/line/text/sky** — loaded in
   `gl_initiliaze_global_state` (`:225-279`), attrib/uniform handles captured into the
   `Block_/Line_/Text_/Sky_Attributes` globals (`gl_render.c:58-61`; **these structs are
   declared in `main.h:199-238` and consumed here** — not dead, just declared far from
-  use). Buffers: `gl_gen_buffer` (`:79`) / `gl_gen_faces` (frees CPU data, `:90`).
-  **Per-chunk render generates a VAO per call** (`gl_render_chunk:332-361`, flagged TODO
-  — real per-frame churn). Draw paths: sky (`:477`), lines (`:531`), wireframe (`:547`,
-  logic-op invert), text (`:564`), signs (`:394`, polygon-offset), players (`:446`),
-  item/plant/cube (`:613`), crosshairs (`:676`).
-- **Textures** (`gl_initiliaze_textures:281-310`): block atlas + sign use `GL_NEAREST`
-  min/mag (`:287-288,307-308`); font + sky use `GL_LINEAR`; **no mipmaps anywhere** (no
-  `glGenerateMipmap`) — see `tasks/mipmapping-investigation.md`. Upload via lodepng
-  decode + `flip_image_vertical` + `glTexImage2D(GL_RGBA)` (`:150-164`).
+  use). Buffers: `gfx_gen_buffer` / `gfx_gen_faces` (frees CPU data). Chunks share one
+  VAO, `chunk_vertex_array`, made in `gl_initiliaze_global_state`; `gfx_render_chunk`
+  binds it and the chunk VBO per draw. Draw paths: sky (`:477`), lines (`:531`),
+  wireframe (`:547`, logic-op invert), text (`:564`), signs (`:394`, polygon-offset),
+  players (`:446`), item/plant/cube (`:613`), crosshairs (`:676`).
+- **Textures** (`gl_initiliaze_textures`): the block atlas loads as a
+  `GL_TEXTURE_2D_ARRAY`, one layer per tile with 5 CPU-built mip levels, magenta turned
+  into alpha (`gl_load_block_texture_array`; trilinear + anisotropic when the ImGui
+  "Mipmapping" box is on, the default) — see
+  `tasks/reference/mipmapping-feasibility.md`. Sign uses `GL_NEAREST`; font + sky use
+  `GL_LINEAR`. Other textures upload via lodepng decode + `flip_image_vertical` +
+  `glTexImage2D(GL_RGBA)` (`gl_load_png_texture`).
 - **Shaders** (all `#version 330 core`): block V/F (fog+AO+daylight+light, discards
   magenta as transparent), line V/F (constant color + CPU logic-op), sky V/F (scrolls by
   `timer`/time-of-day), text V/F (`is_sign` white-discard vs HUD alpha floor).
@@ -246,8 +250,8 @@ the clang-format pre-commit hook.
   `vk*` calls. The signatures mirror the GL API (interface defined) but nothing is
   implemented — treat a Vulkan backend as **greenfield**. The only real Vulkan code is
   ImGui's own device/swapchain bring-up in `gui-vulkan.cpp` (reusable as reference).
-  *(This refines the `graphics-backends-vulkan-metal-d3d.md` task's "already scaffolded"
-  — scaffolded at the build/signature level only.)*
+  *(Scaffolded at the build/signature level only; `tasks/vulkan-renderer.md` is the
+  implementation task.)*
 - **Online auth is dead** — the remote URL (`auth.c:45`) is upstream's, not this fork's;
   cached tokens in `auth.identity_token` are inert without it. Multiplayer as shipped
   therefore can't authenticate.
@@ -269,16 +273,12 @@ the clang-format pre-commit hook.
 - **`client_sendall` (`client.c:61`)** passes `length` (not `length - count`) to `send`
   each iteration — wrong for a true partial send; harmless only because messages are
   small single packets.
-- **`db_worker_start`** — declared `()` (`db.h:53`) but defined `(char *path)`
-  (`db.c:499`); the arg is unused. K&R-style empty-paren decl hides the mismatch.
-- **`vulkan_viewport`** param order differs between header (`vulkan_render.h:26`) and
-  impl (`vulkan_render.c:51`) — latent, harmless while the body is a stub.
 - **`map_set(w==0)` on a missing key is a silent no-op** — "deleting" an absent block
   does nothing.
 - *Lower-confidence smells flagged during the read (not all independently verified):*
   `initialize_craft`'s final `return` sits inside a block scope (structurally fragile);
   shadowed `light` var near `main.c:708`; several `TODO`s (`PositionAndOrientation.t`,
-  `Block.w` semantics, VAO/magic-number cleanup).
+  `Block.w` semantics).
 
 ## Folded from CLAUDE.md high-level map (2026-09-13 trim)
 
@@ -301,11 +301,11 @@ doc. Facts they carried that were not already captured above:
 
 - Repo `CLAUDE.md` — the lean high-level map + honest known-issues list (this doc is its
   deep companion).
-- Subsystem tasks this informs: `tasks/graphics-backends-vulkan-metal-d3d.md` (the
-  Vulkan-is-greenfield finding), `tasks/mipmapping-investigation.md` (no mipmaps,
-  `GL_NEAREST` atlas), `tasks/revive-python- server.md` (the exact Py2-isms),
+- Subsystem tasks this informs: `tasks/vulkan-renderer.md` (the Vulkan-is-greenfield
+  finding), `tasks/reference/mipmapping-feasibility.md` (the mipmapped texture array),
+  `tasks/revive-python- server.md` (the exact Py2-isms),
   `tasks/const-correctness-sweep.md` / `tasks/rename-generic-variables.md` (`cube.c` is
   the terse hotspot; const is already partial),
   `tasks/zero-overhead-opengl-investigation.md` (per-call VAO churn in
-  `gl_render_chunk`), `tasks/explain-threading-and-cpp-decision.md` (the worker pool +
+  `gfx_render_chunk`), `tasks/explain-threading-and-cpp-decision.md` (the worker pool +
   DB commit thread mapped above).

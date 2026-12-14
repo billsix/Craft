@@ -42,12 +42,15 @@ CMake).
   scriptable (extend the `/command`+protocol, embedded Lua, embedded Python,
   protobuf-RPC), with a recommendation (Lua for in-game scripting; `builder.py` already
   covers out-of-process). Read before designing a scripting layer.
-- **`tasks/reference/mipmapping-feasibility.md`** — whether the block atlas can be
-  mipmapped: verdict is "not a drop-in" (atlas bleed + color-key transparency both fight
-  it); the clean fix is a texture array + real alpha. Read before touching texture
-  filtering.
+- **`tasks/reference/mipmapping-feasibility.md`** — how the block atlas is mipmapped (a
+  texture array built at load, magenta turned into alpha, CPU-built mips) and why the
+  naive way is not a drop-in (atlas bleed + color-key transparency both fight it); the
+  clean fix is a texture array + real alpha. Read before touching texture filtering.
+- **`tasks/reference/adding-a-graphics-backend.md`** — what a new renderer (Vulkan,
+  Metal, Direct3D) must provide: the `src/gfx.h` contract, the draw paths, build wiring,
+  platform constraints. Read before touching a backend.
 - **`tasks/reference/opengl-draw-overhead-and-azdo.md`** — the chunk draw path costs
-  (~2,400 draws/frame, per-frame VAO churn) and the AZDO ladder (hoist the VAO →
+  (~2,400 draws/frame; the VAO is already hoisted) and the AZDO ladder (hoist the VAO →
   persistent-mapped streaming → multi-draw- indirect). Read before touching the render
   hot path or a "faster GL" build.
 
@@ -55,7 +58,7 @@ CMake).
 
 ```
 Craft/
-├── meson.build           # Linux dev build (Meson + Ninja, C11 + C++17); built in-container
+├── meson.build           # Linux dev build (Meson + Ninja, gnu23 + C++17, src/ -Werror gate)
 ├── meson_options.txt     # opengl/vulkan/only_render_one_chunk/no_threads/sanitizer_gate
 ├── CMakeLists.txt        # cross-platform build (CMake ≥ 4.0); carries Windows/macOS
 ├── Makefile              # container contract (make image/build/shell/run/format/lint/…)
@@ -69,7 +72,6 @@ Craft/
 ├── shaders/              # GLSL: block/line/sky/text × vertex/fragment
 ├── textures/             # PNG atlases: texture, font, sign, sky
 ├── server.py world.py builder.py   # Python multiplayer server + tooling
-├── TODO.md               # Vulkan/Metal backend roadmap
 └── tasks/                # task docs (the convention below)
 ```
 
@@ -94,8 +96,9 @@ Craft/
 | File | Responsibility |
 | -- | -- |
 | `main.c` (~2900 lines) | the whole game (see below) |
-| `gl_render.{c,h}` | OpenGL 3.3 core-profile backend (`gl_*` API) |
-| `vulkan_render.{c,h}` | Vulkan backend (`vulkan_*` API) — **WIP, see TODO.md** |
+| `gfx.h` | the backend contract (`gfx_*`) that `main.c` draws through |
+| `gl_render.c` | OpenGL 3.3 core-profile backend |
+| `vulkan_render.{c,h}` | Vulkan backend — clears and draws the ImGui overlay, no game drawing yet; **WIP, see `tasks/vulkan-renderer.md`** |
 | `gui.cpp` / `gui.h` | Dear ImGui lifecycle (C-callable via `BEGIN/END_C_DECL`) |
 | `gui-gl.cpp` / `gui-vulkan.cpp` | ImGui platform/renderer backend glue |
 | `client.c` | multiplayer client: socket send/recv, line protocol |
@@ -109,12 +112,12 @@ not the generated `config.h`.
 
 ### The render-backend abstraction (this fork's core idea)
 
-`main.c` is written against a backend-agnostic API; CMake compiles exactly one backend
-(`gl_render.c` / `vulkan_render.c`, with matching `gui-gl.cpp` / `gui-vulkan.cpp`).
-OpenGL is complete and the default; Vulkan is a scaffold (see Status). Deep mechanics —
-the 30-function seam, draw paths, the `main.c` event-loop walkthrough, the
-chunk/threading pipeline, and the Python multiplayer stack — live in
-**`tasks/reference/architecture-overview.md`**.
+`main.c` draws only through `src/gfx.h`; the build compiles exactly one backend that
+defines it (`gl_render.c` / `vulkan_render.c`, with matching `gui-gl.cpp` /
+`gui-vulkan.cpp`), so there is no `#ifdef` per call. OpenGL is complete and the default;
+Vulkan clears and draws the overlay only (see Status). Deep mechanics — the seam, draw
+paths, the `main.c` event-loop walkthrough, the chunk/threading pipeline, and the Python
+multiplayer stack — live in **`tasks/reference/architecture-overview.md`**.
 
 ## Build / run
 
@@ -181,7 +184,15 @@ upstream.
 
 ## Conventions
 
-- **C11** for `src/*.c`, **C++17** for the ImGui/gui glue.
+- **C11 syntax** for `src/*.c`, **C++17** for the ImGui/gui glue. The Meson build
+  compiles C as gnu23; CMake (Windows/macOS) stays at C11 for MSVC, so no C23-only
+  syntax (`nullptr`, `[[...]]` attributes) in `.c` files.
+- **Warning gate:** Meson builds `src/` as the `craft_src` library with
+  `-Wall -Wextra -Wpedantic -Wshadow -Wvla -Wwrite-strings -Wformat=2 -Wsign-conversion`
+  and more, under `werror`; `deps/` is not gated. A new warning is fixed at the source:
+  a cast at the boundary, `(void)param;` for a parameter fixed by a callback signature.
+- **Errors:** a fatal error prints to stderr and calls `exit(1)`. Allocate with
+  `malloc_or_exit` / `calloc_or_exit` (`util.h`), which never return `NULL`.
 - `clang-format` **google** style with `SortIncludes: Never` (`.clang-format`) — include
   order is intentional — plus the fleet keys that put each argument of a call or
   declaration that does not fit on its own line. Run it with `make format`
@@ -199,8 +210,10 @@ upstream.
 
 Keep this list honest — remove items when fixed (don't annotate them "done").
 
-- **Vulkan backend is incomplete** — scaffolded only; `TODO.md` is the roadmap (open a
-  window → sky → blocks → parity with the GL event loop). Metal is not started.
+- **Vulkan backend is incomplete** — `tasks/vulkan-renderer.md` is the roadmap (open a
+  window → sky → blocks → parity with the GL event loop); adding any backend is
+  described in `tasks/reference/adding-a-graphics-backend.md`. Metal and Direct3D are
+  investigation tasks only.
 - **The game binary has no headless mode.** Nothing exercises `main.c` / the render /
   input / networking code without a display+GPU. The GL-free core
   (`world/map/ring/db/cube/item/matrix/sign` + the pure `util` helpers) *is* now
@@ -228,13 +241,10 @@ shipped (`tasks/archive/2026/10/17/add-container-template.md`) — Meson is the 
 build (in-container), CMake stays cross-platform. **Decided 2026-10-17:** keep both
 builds in parallel — CMake stays as the cross-platform (Windows/macOS) build, Meson is
 the Linux dev build (`tasks/archive/2026/10/17/retire-cmake.md`, the archived decision
-record). `modernize-c-like-gltron.md` is a unified behavior-preserving C sweep (warning
-`-Werror` gate — Craft has none today — + allocation safety + `const`/double-`const` +
-C23) that **supersedes** the now-archived `port-to-c23` + `const-correctness-sweep`; its
-`const`/double-`const` pass already shipped (commit `e3c9a394`), the warning gate + C23
-phases remain. The server half stays `server-dockerfile.md`
-
-- `revive-python-server.md`.
+record). **Done 2026-12-14:** the behavior-preserving C sweep — the `src/` `-Werror`
+gate, checked allocation, the gnu23 Meson pin
+(`tasks/archive/2026/12/14/modernize-c-like-gltron.md`). The server half stays
+`server-dockerfile.md` plus `revive-python-server.md`.
 
 Completed work is in `tasks/archive/`; e.g. the ASan + UBSan(trap) sanitizer gate
 (`tasks/archive/2026/08/03/add-sanitizer-gate.md` — also summarised under Status above).
