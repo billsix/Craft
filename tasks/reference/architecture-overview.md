@@ -128,10 +128,10 @@ and CMake compiles exactly one in.
   `Block_/Line_/Text_/Sky_Attributes` globals (`gl_render.c:58-61`; **these structs are
   declared in `main.h:199-238` and consumed here** — not dead, just declared far from
   use). Buffers: `gl_gen_buffer` (`:79`) / `gl_gen_faces` (frees CPU data, `:90`).
-  **Per-chunk render generates a VAO per call** (`gl_render_chunk:332-361`, flagged TODO
-  — real per-frame churn). Draw paths: sky (`:477`), lines (`:531`), wireframe (`:547`,
-  logic-op invert), text (`:564`), signs (`:394`, polygon-offset), players (`:446`),
-  item/plant/cube (`:613`), crosshairs (`:676`).
+  Chunks share one VAO, `chunk_vertex_array`, made in `gl_initiliaze_global_state`;
+  `gl_render_chunk` binds it and the chunk VBO per draw. Draw paths: sky (`:477`), lines
+  (`:531`), wireframe (`:547`, logic-op invert), text (`:564`), signs (`:394`,
+  polygon-offset), players (`:446`), item/plant/cube (`:613`), crosshairs (`:676`).
 - **Textures** (`gl_initiliaze_textures:281-310`): block atlas + sign use `GL_NEAREST`
   min/mag (`:287-288,307-308`); font + sky use `GL_LINEAR`; **no mipmaps anywhere** (no
   `glGenerateMipmap`) — see `tasks/mipmapping-investigation.md`. Upload via lodepng
@@ -278,7 +278,7 @@ the clang-format pre-commit hook.
 - *Lower-confidence smells flagged during the read (not all independently verified):*
   `initialize_craft`'s final `return` sits inside a block scope (structurally fragile);
   shadowed `light` var near `main.c:708`; several `TODO`s (`PositionAndOrientation.t`,
-  `Block.w` semantics, VAO/magic-number cleanup).
+  `Block.w` semantics).
 
 ## Folded from CLAUDE.md high-level map (2026-09-13 trim)
 

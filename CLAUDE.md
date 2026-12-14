@@ -47,7 +47,7 @@ CMake).
   it); the clean fix is a texture array + real alpha. Read before touching texture
   filtering.
 - **`tasks/reference/opengl-draw-overhead-and-azdo.md`** — the chunk draw path costs
-  (~2,400 draws/frame, per-frame VAO churn) and the AZDO ladder (hoist the VAO →
+  (~2,400 draws/frame; the VAO is already hoisted) and the AZDO ladder (hoist the VAO →
   persistent-mapped streaming → multi-draw- indirect). Read before touching the render
   hot path or a "faster GL" build.
 

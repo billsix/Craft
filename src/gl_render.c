@@ -60,6 +60,19 @@ Line_Attributes line_attrib;
 Text_Attributes text_attrib;
 Sky_Attributes sky_attrib;
 
+// A chunk vertex is 10 floats: position (3), normal (3), then uv (4: texture
+// coordinates, with the ambient-occlusion and light values packed alongside).
+enum {
+  CHUNK_VERTEX_FLOATS = 10,
+  CHUNK_NORMAL_OFFSET = 3,
+  CHUNK_UV_OFFSET = 6,
+  VERTICES_PER_FACE = 6
+};
+
+// The vertex array object every chunk draw uses. gl_initiliaze_global_state
+// creates it and enables the chunk attributes on it once.
+static GLuint chunk_vertex_array;
+
 void gl_viewport(GLint x_min, GLint y_min, GLsizei x_width, GLsizei y_width) {
   glViewport(x_min, y_min, x_width, y_width);
 }
@@ -293,6 +306,13 @@ void gl_initiliaze_global_state() {
                        .matrix = glGetUniformLocation(program, "matrix"),
                        .sampler = glGetUniformLocation(program, "sampler"),
                        .timer = glGetUniformLocation(program, "timer")};
+
+  glGenVertexArrays(1, &chunk_vertex_array);
+  glBindVertexArray(chunk_vertex_array);
+  glEnableVertexAttribArray(block_attrib.position);
+  glEnableVertexAttribArray(block_attrib.normal);
+  glEnableVertexAttribArray(block_attrib.uv);
+  glBindVertexArray(0);
 }
 
 void gl_initiliaze_textures() {
@@ -350,46 +370,32 @@ void gl_setup_render_chunks(
 }
 
 void gl_render_chunk(const Chunk* const chunk) {
-  // TODO -
-  // make and initilize the VAO once at initilization time.
-  // only thing that should happen here
-  // is 1) binding the vao, 2) binding the vbo,
-  // 3) setting the vertexattribpointers
-  // 4) draw arrays 5) cleanup
-  // also, remove magic numbers, like 6
-
-  // draw chunk
-  GLuint vertexArrayID;
-  glGenVertexArrays(1, &vertexArrayID);
-  glBindVertexArray(vertexArrayID);
+  // Each attribute pointer records the buffer bound when it is set, so the
+  // pointers are set per chunk while the vertex array itself is reused.
+  const GLsizei stride = sizeof(float) * CHUNK_VERTEX_FLOATS;
+  glBindVertexArray(chunk_vertex_array);
   glBindBuffer(GL_ARRAY_BUFFER, chunk->buffer);
-  glEnableVertexAttribArray(block_attrib.position);
-  glEnableVertexAttribArray(block_attrib.normal);
-  glEnableVertexAttribArray(block_attrib.uv);
   glVertexAttribPointer(block_attrib.position,
                         3,
                         GL_FLOAT,
                         GL_FALSE,
-                        sizeof(float) * 10,
+                        stride,
                         0);
   glVertexAttribPointer(block_attrib.normal,
                         3,
                         GL_FLOAT,
                         GL_FALSE,
-                        sizeof(float) * 10,
-                        (GLvoid*)(sizeof(float) * 3));
+                        stride,
+                        (GLvoid*)(sizeof(float) * CHUNK_NORMAL_OFFSET));
   glVertexAttribPointer(block_attrib.uv,
                         4,
                         GL_FLOAT,
                         GL_FALSE,
-                        sizeof(float) * 10,
-                        (GLvoid*)(sizeof(float) * 6));
-  glDrawArrays(GL_TRIANGLES, 0, chunk->faces * 6);
-  glDisableVertexAttribArray(block_attrib.position);
-  glDisableVertexAttribArray(block_attrib.normal);
-  glDisableVertexAttribArray(block_attrib.uv);
+                        stride,
+                        (GLvoid*)(sizeof(float) * CHUNK_UV_OFFSET));
+  glDrawArrays(GL_TRIANGLES, 0, chunk->faces * VERTICES_PER_FACE);
   glBindBuffer(GL_ARRAY_BUFFER, 0);
-  glDeleteVertexArrays(1, &vertexArrayID);
+  glBindVertexArray(0);
 }
 
 void gl_draw_triangles_3d_text(GLuint buffer, int count) {
