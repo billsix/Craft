@@ -136,7 +136,7 @@ and CMake compiles exactly one in.
 - **Textures** (`gl_initiliaze_textures`): the block atlas loads as a
   `GL_TEXTURE_2D_ARRAY`, one layer per tile with 5 CPU-built mip levels, magenta turned
   into alpha (`gl_load_block_texture_array`; trilinear + anisotropic when the ImGui
-  "Mipmapping" box is on, the default) — see
+  "Mipmapping" box is on; off by default) — see
   `tasks/reference/mipmapping-feasibility.md`. Sign uses `GL_NEAREST`; font + sky use
   `GL_LINEAR`. Other textures upload via lodepng decode + `flip_image_vertical` +
   `glTexImage2D(GL_RGBA)` (`gl_load_png_texture`).
@@ -244,14 +244,10 @@ the clang-format pre-commit hook.
 
 **Dead / broken / vestigial:**
 
-- **Vulkan *game* renderer = empty scaffold, not a partial port.** Every function in
-  `vulkan_render.c` is an empty body / `return 0` (verified — e.g.
-  `vulkan_render_chunk(){}` `:91`, `vulkan_gen_buffer(){return 0}` `:65`); zero real
-  `vk*` calls. The signatures mirror the GL API (interface defined) but nothing is
-  implemented — treat a Vulkan backend as **greenfield**. The only real Vulkan code is
-  ImGui's own device/swapchain bring-up in `gui-vulkan.cpp` (reusable as reference).
-  *(Scaffolded at the build/signature level only; `tasks/vulkan-renderer.md` is the
-  implementation task.)*
+- **Vulkan game renderer = partial.** `vulkan_render.c` draws the sky and the blocks
+  (textures, samplers, descriptors, two pipelines); signs, players, text, the item
+  preview, wireframe and crosshair calls record nothing yet
+  (`tasks/vulkan-renderer.md`).
 - **Online auth is dead** — the remote URL (`auth.c:45`) is upstream's, not this fork's;
   cached tokens in `auth.identity_token` are inert without it. Multiplayer as shipped
   therefore can't authenticate.

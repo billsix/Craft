@@ -53,9 +53,16 @@ Plus the frame: viewport, clear colour and depth, scissor, the four textures loa
   ImGui backend joins `craft`. A new backend adds an option and a branch there.
 - **CMake** (`CMakeLists.txt`, Windows/macOS): `ENABLE_<BACKEND>_RENDERER` options and
   the `IMGUI_RENDERERS` source set.
-- **Shaders:** the GL backend reads GLSL 330 at run time. Vulkan needs SPIR-V (compiled
-  at build time with `glslc` or `glslangValidator`, neither in the image as of
-  2026-12-14); Metal needs MSL and D3D HLSL, or a cross-compiler (SPIRV-Cross).
+- **Shaders:** the GL backend reads GLSL 330 at run time. The Vulkan backend's GLSL 450
+  shaders live in `shaders/vulkan/`; the build compiles each with `glslc -mfmt=c` (from
+  the image's `glslc` package) into a C-array header that `vulkan_render.c` includes, so
+  the binary carries its SPIR-V. They share one push-constant block
+  (`shaders/vulkan/constants.glsl`) holding the GL shaders' uniforms, and remap clip
+  depth from OpenGL's [-1, 1] to Vulkan's [0, 1]; a negative viewport height keeps y up.
+  Metal needs MSL and D3D HLSL, or a cross-compiler (SPIRV-Cross).
+- **Textures:** `src/block_texture.{c,h}` builds the block texture's layers and mip
+  levels on the CPU for every backend; a backend only uploads what its callback is
+  handed.
 
 ## Platform constraints
 

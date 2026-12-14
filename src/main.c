@@ -75,7 +75,7 @@ bool do_render_item = true;
 bool do_render_plant = true;
 bool do_render_cube = true;
 bool do_render_crosshairs = true;
-bool do_mipmapping = true;
+bool do_mipmapping = false;
 bool enable_ambient_occlusion = true;
 
 /*

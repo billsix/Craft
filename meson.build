@@ -92,7 +92,7 @@ endif
 src_sources = files(
   'src/auth.c', 'src/client.c', 'src/cube.c', 'src/db.c', 'src/item.c',
   'src/main.c', 'src/map.c', 'src/matrix.c', 'src/ring.c', 'src/sign.c',
-  'src/util.c', 'src/world.c',
+  'src/util.c', 'src/world.c', 'src/block_texture.c',
   'src/gui.cpp',
 )
 craft_sources = files(
@@ -119,6 +119,17 @@ else
     'deps/imgui/backends/imgui_impl_vulkan.cpp',
   )
   src_sources += files('src/vulkan_render.c', 'src/gui-vulkan.cpp')
+  # Each Vulkan shader compiled to SPIR-V as a C array initializer
+  # (shaders/vulkan/sky.vert -> sky_vert.spv.h), which vulkan_render.c
+  # includes, so the binary carries its shaders.
+  glslc = find_program('glslc')
+  foreach shader : ['sky.vert', 'sky.frag', 'block.vert', 'block.frag']
+    src_sources += custom_target(shader.underscorify() + '_spv',
+      input: 'shaders/vulkan' / shader,
+      output: shader.underscorify() + '.spv.h',
+      command: [glslc, '-mfmt=c', '-o', '@OUTPUT@', '@INPUT@'],
+      depend_files: files('shaders/vulkan/constants.glsl'))
+  endforeach
 endif
 
 craft_src = static_library('craft_src',

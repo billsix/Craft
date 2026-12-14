@@ -30,15 +30,18 @@ they are:
 - **Filtering:** magnification stays `GL_NEAREST`, so near blocks keep hard pixels.
   Minification is `GL_LINEAR_MIPMAP_LINEAR` with anisotropy up to 16× (GL 4.6) when
   `do_mipmapping` is set; else `GL_NEAREST` as before. `do_mipmapping` is the
-  "Mipmapping" checkbox in the ImGui panel (Escape, Rendering Suppression tab), default
-  on. With it off, a frame matches the pre-array renderer except along a few texel
-  boundaries: the layer coordinate `uv * 16 - tile` rounds differently from `uv * 256`
-  exactly on a boundary, where either texel is right.
+  "Mipmapping" checkbox in the ImGui panel (Escape, Texture Filtering tab), default off
+  (William Emerison Six <billsix@gmail.com>, 2026-12-14). With it off, a frame matches
+  the pre-array renderer except along a few texel boundaries: the layer coordinate
+  `uv * 16 - tile` rounds differently from `uv * 256` exactly on a boundary, where
+  either texel is right.
 - **Cloud detection** (`color == vec3(1.0)`) still works per texel: averages of pure
   white stay exactly white.
 - **Not covered:** `sign.png` stays `GL_NEAREST` without mips (sign text is read up
-  close); the Vulkan backend has no textures yet (`tasks/vulkan-renderer.md`). Alpha
-  testing thins foliage a little at distance, the usual cost of alpha-tested mips.
+  close). The Vulkan backend uploads the same layers and levels (built by
+  `src/block_texture.c`) and picks a nearest or a trilinear, anisotropic sampler by
+  `do_mipmapping` through one of two descriptor sets. Alpha testing thins foliage a
+  little at distance, the usual cost of alpha-tested mips.
 
 The analysis below explains why the array and the alpha were needed; it describes the
 code before 2026-12-14.
