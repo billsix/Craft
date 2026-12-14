@@ -42,7 +42,7 @@ void sign_list_grow(SignList* list) {
   list->data = new_list.data;
 }
 
-void _sign_list_add(SignList* list, const Sign* sign) {
+static void _sign_list_add(SignList* list, const Sign* sign) {
   if (list->size == list->capacity) {
     sign_list_grow(list);
   }

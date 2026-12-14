@@ -1,0 +1,7 @@
+== c++: 2 files, 5 scopes
+-- functions named exactly twice (definition and one call)
+-- locals named exactly twice inside their function
+src/gui.cpp:77: ImGuiTabBarFlags tab_bar_flags = ImGuiTabBarFlags_None;
+src/gui.cpp:95: do_render_plant = false;
+src/gui.cpp:96: do_render_cube = false;
+src/gui.cpp:116: static float f = 0.0f;

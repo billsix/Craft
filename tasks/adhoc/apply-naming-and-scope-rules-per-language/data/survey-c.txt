@@ -1,0 +1,165 @@
+== c: 28 files, 259 scopes
+-- functions named exactly twice (definition and one call)
+src/gl_render.c:191: GLMessageCallback []
+src/db.c:212: _db_commit []
+src/db.c:356: _db_insert_block []
+src/db.c:377: _db_insert_light []
+src/db.c:516: _db_set_key []
+src/main.c:336: _hit_test []
+src/sign.c:45: _sign_list_add []
+src/main.c:1071: check_workers []
+src/main.c:1001: create_chunk []
+src/main.c:1057: delete_all_chunks []
+src/main.c:1017: delete_chunks []
+src/main.c:1236: ensure_chunks []
+src/main.c:1134: ensure_chunks_worker []
+tests/smoke.c:296: exercise_cube []
+tests/smoke.c:194: exercise_db []
+tests/smoke.c:255: exercise_item []
+tests/smoke.c:98: exercise_map []
+tests/smoke.c:272: exercise_matrix []
+tests/smoke.c:137: exercise_ring []
+tests/smoke.c:174: exercise_sign []
+tests/smoke.c:365: exercise_util []
+tests/smoke.c:126: exercise_world []
+src/main.c:134: gen_sky_buffer []
+src/client.c:53: get_client_enabled []
+src/db.c:69: get_db_enabled []
+src/main.c:2300: handle_movement []
+src/main.c:2248: handle_orientation_input []
+src/main.c:556: has_lights []
+src/main.c:2585: initialize_craft []
+src/main.c:956: map_set_func []
+src/main.c:2160: on_char []
+src/main.c:2063: on_key []
+src/main.c:1975: on_light []
+src/main.c:2042: on_middle_click []
+src/main.c:2212: on_mouse_button []
+src/main.c:2193: on_scroll []
+src/main.c:2443: parse_buffer []
+src/main.c:206: player_crosshair []
+src/client.c:191: recv_worker []
+src/main.c:1547: render_sign []
+src/main.c:1636: render_wireframe []
+src/main.c:2566: reset_model []
+src/main.c:1323: set_sign []
+src/main.c:1330: toggle_light []
+src/main.c:1270: unset_sign []
+src/main.c:1285: unset_sign_face []
+src/main.c:1249: worker_run []
+tests/smoke.c:91: world_into_map []
+src/auth.c:33: write_function []
+-- locals named exactly twice inside their function
+src/main.c:522: const int length = (int)strlen(line);
+src/sign.c:49: Sign* e = list->data + list->size++;
+src/main.c:277: const int dp = ABS(chunk->p - p), dq = ABS(chunk->q - q);
+src/main.c:283: n = g->ortho ? 4 : 6;
+src/client.c:183: int remaining = qsize - length;
+src/main.c:832: value = side1 && side2 ? 3 : corner + side1 + side2;
+src/main.c:834: const int is_light = lights[13] == 15;
+src/main.c:857: float rotation = simplex2(ex, ez, 4, 0.5, 2) * 360;
+src/world.c:44: float base_noise = simplex2(x * 0.01, z * 0.01, 4, 0.5, 2);
+src/world.c:45: float amplitude_noise = simplex2(-x * 0.01, -z * 0.01, 2, 0.9, 2);
+src/world.c:46: int height_scale = amplitude_noise * 32 + 16;
+src/world.c:66: int flower = 18 + simplex2(x * 0.1, z * 0.1, 4, 0.8, 2) * 7;
+src/main.c:1766: int a = (x1 == x2) + (y1 == y2) + (z1 == z2);
+src/db.c:271: const char* const a = (const char*)sqlite3_column_text(stmt, 0);
+src/db.c:294: const char* const a = (const char*)sqlite3_column_text(stmt, 0);
+src/db.c:295: const char* const b = (const char*)sqlite3_column_text(stmt, 1);
+src/db.c:448: int x = sqlite3_column_int(load_blocks_stmt, 0);
+src/db.c:449: int y = sqlite3_column_int(load_blocks_stmt, 1);
+src/db.c:450: int z = sqlite3_column_int(load_blocks_stmt, 2);
+src/db.c:451: int w = sqlite3_column_int(load_blocks_stmt, 3);
+src/db.c:466: int x = sqlite3_column_int(load_lights_stmt, 0);
+src/db.c:467: int y = sqlite3_column_int(load_lights_stmt, 1);
+src/db.c:468: int z = sqlite3_column_int(load_lights_stmt, 2);
+src/db.c:469: int w = sqlite3_column_int(load_lights_stmt, 3);
+src/db.c:483: int x = sqlite3_column_int(load_signs_stmt, 0);
+src/db.c:484: int y = sqlite3_column_int(load_signs_stmt, 1);
+src/db.c:485: int z = sqlite3_column_int(load_signs_stmt, 2);
+src/db.c:486: int face = sqlite3_column_int(load_signs_stmt, 3);
+src/main.c:1035: const int p = chunked(positionAndOrientation->x);
+src/main.c:1036: const int q = chunked(positionAndOrientation->z);
+src/main.c:1050: const Chunk* const other_chunk = g->chunks + (--count);
+src/main.c:1170: const int distance = MAX_NUMBER(ABS(dp), ABS(dq));
+src/main.c:1171: const int invisible = !chunk_visible(planes, a, b, 0, 256);
+tests/smoke.c:231: struct timespec ts = {0, 100L * 1000L * 1000L};
+tests/smoke.c:290: float nx = 3, ny = 4, nz = 0;
+src/util.c:90: unsigned int j = height - i - 1;
+src/main.c:1113: const int p = chunked(positionAndOrientation->x);
+src/main.c:1114: const int q = chunked(positionAndOrientation->z);
+src/auth.c:67: CURLcode code = curl_easy_perform(curl);
+src/main.c:1413: const int p = chunked(x);
+src/main.c:1414: const int q = chunked(z);
+src/main.c:129: *vx = cosf(rx - RADIANS(90)) * m;
+src/main.c:130: *vy = sinf(ry);
+src/main.c:131: *vz = sinf(rx - RADIANS(90)) * m;
+src/gl_render.c:161: program = gl_make_program(shader1, shader2);
+src/gl_render.c:131: GLuint result = gl_make_shader(type, data);
+src/main.c:2336: const int motion_key_was_pressed = sz || sx;
+src/main.c:2395: int p = chunked(positionAndOrientation->x);
+src/main.c:2396: int q = chunked(positionAndOrientation->z);
+src/main.c:2406: const int height = 2;
+src/main.c:567: const Map* const map = &other_chunk->lights;
+src/main.c:316: const int nx = roundf(x), nz = roundf(z), p = chunked(x), q = chunked(z);
+src/main.c:327: ez = entry->e.z + map->origin_z, ew = entry->e.w;
+src/main.c:387: const int p = chunked(x), q = chunked(z);
+src/main.c:406: *bx = hx;
+src/main.c:407: *by = hy;
+src/main.c:408: *bz = hz;
+src/main.c:468: const int top = ((degrees + 45) / 90) % 4;
+src/main.c:990: Map* const block_map = &chunk->map;
+src/main.c:991: Map* const light_map = &chunk->lights;
+src/main.c:965: Map* const light_map = item->light_maps[1][1];
+src/main.c:2855: t2 = glfwGetTime() - positionAndOrientation2->t;
+src/main.c:3023: char am_pm = hour < 12 ? 'a' : 'p';
+src/cube.c:373: v2 = s * 2 - pv, p = 0.5;
+src/cube.c:375: const float du = (glyph % 16) * s, dv = 1 - (glyph / 16 + 1) * s * 2;
+src/cube.c:122: wbottom = blocks[w][3], wfront = blocks[w][4], wback = blocks[w][5];
+src/cube.c:88: const float du = (tiles[i] % 16) * s, dv = (tiles[i] / 16) * s;
+src/cube.c:172: dv = (plants[w] / 16) * s;
+src/map.c:173: int ex = entry->e.x + map->origin_x;
+src/map.c:174: int ey = entry->e.y + map->origin_y;
+src/map.c:175: int ez = entry->e.z + map->origin_z;
+src/map.c:176: int ew = entry->e.w;
+src/main.c:957: Map* const map = (Map*)arg;
+src/matrix.c:117: int index = c * 4 + r;
+src/matrix.c:120: int p = i * 4 + r;
+src/matrix.c:121: int q = c * 4 + i;
+src/matrix.c:102: int p = j * 4 + i;
+src/matrix.c:103: int q = j;
+src/main.c:2168: char c = (char)u;
+src/main.c:2081: escape_pressed = !escape_pressed;
+src/main.c:2102: const Player* const player = g->players;
+src/main.c:2511: const Player* const other_player = g->players + (--count);
+src/main.c:1715: int scx = SIGN(c2->x - c1->x);
+src/main.c:1716: int scz = SIGN(c2->z - c1->z);
+src/main.c:1717: int spx = SIGN(p2->x - p1->x);
+src/main.c:1718: int spz = SIGN(p2->z - p1->z);
+src/main.c:1719: int oy = p1->y - c1->y;
+src/main.c:1720: int dx = ABS(c2->x - c1->x);
+src/main.c:1721: int dz = ABS(c2->z - c1->z);
+src/main.c:1725: int w = get_block(c1->x + x * scx, y, c1->z + z * scz);
+src/main.c:208: float threshold = RADIANS(5), best = 0;
+src/main.c:248: pz = positionAndOrientation1->z + vz;
+src/main.c:483: const int nx = roundf(x), ny = roundf(y), nz = roundf(z);
+src/main.c:972: const int key = db_get_key(p, q);
+src/ring.c:123: const RingEntry* const e = ring->data + ring->start;
+src/ring.c:69: RingEntry* const e = ring->data + ring->end;
+src/main.c:1347: Map* const map = &chunk->lights;
+src/matrix.c:266: float znear = 0.125;
+src/matrix.c:292: float xoffset = 1 - size / width * 2;
+src/matrix.c:293: float yoffset = 1 - size / height * 2;
+src/main.c:1324: const int p = chunked(x);
+src/main.c:1325: const int q = chunked(z);
+src/sign.c:75: const Sign* const other = list->data + (--list->size);
+src/sign.c:89: const Sign* const other = list->data + (--list->size);
+src/main.c:1811: d = sqrtf(dx * dx + dy * dy + dz * dz);
+src/util.c:133: const int length = (int)strlen(input);
+src/main.c:1872: int d = (dx * dx) + (dy * dy) + (dz * dz);
+src/main.c:1271: const int p = chunked(x);
+src/main.c:1272: const int q = chunked(z);
+src/main.c:1286: const int p = chunked(x);
+src/main.c:1287: const int q = chunked(z);
+src/main.c:1251: int running = 1;
+src/util.c:144: const int space_width = char_width(' ');

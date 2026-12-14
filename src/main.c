@@ -131,7 +131,7 @@ void get_sight_vector(float rx, float ry, float* vx, float* vy, float* vz) {
   *vz = sinf(rx - RADIANS(90)) * m;
 }
 
-GLuint gen_sky_buffer(void) {
+static GLuint gen_sky_buffer(void) {
   float data[12288];
   make_sphere(data, 1, 3);
 #ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER
@@ -203,7 +203,7 @@ void update_player(Player* player,
   }
 }
 
-Player* player_crosshair(const Player* player) {
+static Player* player_crosshair(const Player* player) {
   Player* result = 0;
   float threshold = RADIANS(5), best = 0;
   for (int i = 0; i < g->player_count; i++) {
@@ -333,18 +333,18 @@ int highest_block(float x, float z) {
   return result;
 }
 
-int _hit_test(const Map* const map,
-              float max_distance,
-              int previous,
-              float x,
-              float y,
-              float z,
-              float vx,
-              float vy,
-              float vz,
-              int* hx,
-              int* hy,
-              int* hz) {
+static int _hit_test(const Map* const map,
+                     float max_distance,
+                     int previous,
+                     float x,
+                     float y,
+                     float z,
+                     float vx,
+                     float vy,
+                     float vz,
+                     int* hx,
+                     int* hy,
+                     int* hz) {
   const int m = 32;
   int px = 0, py = 0, pz = 0;
   for (int i = 0; i < max_distance * m; i++) {
@@ -553,7 +553,7 @@ int _gen_sign_buffer(float* data,
   return count;
 }
 
-int has_lights(const Chunk* const chunk) {
+static int has_lights(const Chunk* const chunk) {
   if (!SHOW_LIGHTS) {
     return 0;
   }
@@ -998,7 +998,7 @@ void init_chunk(Chunk* chunk, int p, int q) {
   map_alloc(light_map, origin_x, origin_y, origin_z, 0xf);
 }
 
-void create_chunk(Chunk* chunk, int p, int q) {
+static void create_chunk(Chunk* chunk, int p, int q) {
   init_chunk(chunk, p, q);
 
   WorkerItem _item;
@@ -1014,7 +1014,7 @@ void create_chunk(Chunk* chunk, int p, int q) {
   request_chunk(p, q);
 }
 
-void delete_chunks(void) {
+static void delete_chunks(void) {
   int count = g->chunk_count;
   const PositionAndOrientation* const positionAndOrientation1 =
       &g->players->positionAndOrientation;
@@ -1032,9 +1032,10 @@ void delete_chunks(void) {
     for (int j = 0; j < 3; j++) {
       const PositionAndOrientation* const positionAndOrientation =
           positionsAndOrientations[j];
-      const int p = chunked(positionAndOrientation->x);
-      const int q = chunked(positionAndOrientation->z);
-      if (chunk_distance(chunk, p, q) < g->delete_radius) {
+      if (chunk_distance(chunk,
+                         chunked(positionAndOrientation->x),
+                         chunked(positionAndOrientation->z)) <
+          g->delete_radius) {
         delete = 0;
         break;
       }
@@ -1054,7 +1055,7 @@ void delete_chunks(void) {
   g->chunk_count = count;
 }
 
-void delete_all_chunks(void) {
+static void delete_all_chunks(void) {
   for (int i = 0; i < g->chunk_count; i++) {
     Chunk* const chunk = g->chunks + i;
     map_free(&chunk->map);
@@ -1068,7 +1069,7 @@ void delete_all_chunks(void) {
   g->chunk_count = 0;
 }
 
-void check_workers(void) {
+static void check_workers(void) {
   for (int i = 0; i < WORKERS; i++) {
     Worker* const worker = g->workers + i;
     mtx_lock(&worker->mtx);
@@ -1131,7 +1132,7 @@ void force_chunks(const Player* player) {
   }
 }
 
-void ensure_chunks_worker(const Player* player, Worker* worker) {
+static void ensure_chunks_worker(const Player* player, Worker* worker) {
   const PositionAndOrientation* const positionAndOrientation =
       &player->positionAndOrientation;
   float matrix[16];
@@ -1233,7 +1234,7 @@ void ensure_chunks_worker(const Player* player, Worker* worker) {
   cnd_signal(&worker->cnd);
 }
 
-void ensure_chunks(const Player* player) {
+static void ensure_chunks(const Player* player) {
   check_workers();
   force_chunks(player);
   for (int i = 0; i < WORKERS; i++) {
@@ -1267,10 +1268,8 @@ int worker_run(void* arg) {
   return 0;
 }
 
-void unset_sign(int x, int y, int z) {
-  const int p = chunked(x);
-  const int q = chunked(z);
-  Chunk* const chunk = find_chunk(p, q);
+static void unset_sign(int x, int y, int z) {
+  Chunk* const chunk = find_chunk(chunked(x), chunked(z));
   if (chunk) {
     SignList* const signs = &chunk->signs;
     if (sign_list_remove_all(signs, x, y, z)) {
@@ -1282,10 +1281,8 @@ void unset_sign(int x, int y, int z) {
   }
 }
 
-void unset_sign_face(int x, int y, int z, int face) {
-  const int p = chunked(x);
-  const int q = chunked(z);
-  Chunk* const chunk = find_chunk(p, q);
+static void unset_sign_face(int x, int y, int z, int face) {
+  Chunk* const chunk = find_chunk(chunked(x), chunked(z));
   if (chunk) {
     SignList* const signs = &chunk->signs;
     if (sign_list_remove(signs, x, y, z, face)) {
@@ -1320,14 +1317,12 @@ void _set_sign(int p,
   db_insert_sign(p, q, x, y, z, face, text);
 }
 
-void set_sign(int x, int y, int z, int face, const char* text) {
-  const int p = chunked(x);
-  const int q = chunked(z);
-  _set_sign(p, q, x, y, z, face, text, 1);
+static void set_sign(int x, int y, int z, int face, const char* text) {
+  _set_sign(chunked(x), chunked(z), x, y, z, face, text, 1);
   client_sign(x, y, z, face, text);
 }
 
-void toggle_light(int x, int y, int z) {
+static void toggle_light(int x, int y, int z) {
   const int p = chunked(x);
   const int q = chunked(z);
   Chunk* const chunk = find_chunk(p, q);
@@ -1410,9 +1405,7 @@ void record_block(int x, int y, int z, int w) {
 }
 
 int get_block(int x, int y, int z) {
-  const int p = chunked(x);
-  const int q = chunked(z);
-  const Chunk* const chunk = find_chunk(p, q);
+  const Chunk* const chunk = find_chunk(chunked(x), chunked(z));
   if (chunk) {
     const Map* const map = &chunk->map;
     return map_get(map, x, y, z);
@@ -1544,7 +1537,7 @@ void render_signs(const Player* player) {
   }
 }
 
-void render_sign(const Player* player) {
+static void render_sign(const Player* player) {
   if (!g->typing || g->typing_buffer[0] != CRAFT_KEY_SIGN) {
     return;
   }
@@ -1633,7 +1626,7 @@ void draw_lines(GLuint buffer, int components, int count) {
 #endif
 }
 
-void render_wireframe(const Player* player) {
+static void render_wireframe(const Player* player) {
   const PositionAndOrientation* const positionAndOrientation =
       &player->positionAndOrientation;
   float matrix[16];
@@ -2245,7 +2238,7 @@ void on_mouse_button(GLFWwindow* window, int button, int action, int mods) {
   }
 }
 
-void handle_orientation_input(void) {
+static void handle_orientation_input(void) {
   int exclusive =
       glfwGetInputMode(g->window, GLFW_CURSOR) == GLFW_CURSOR_DISABLED;
   static double px = 0;
@@ -2297,7 +2290,7 @@ void handle_orientation_input(void) {
   }
 }
 
-void handle_movement(double dt) {
+static void handle_movement(double dt) {
   static float dy = 0;
   PositionAndOrientation* const positionAndOrientation =
       &g->players->positionAndOrientation;
@@ -2440,7 +2433,7 @@ void handle_movement(double dt) {
   }
 }
 
-void parse_buffer(char* buffer) {
+static void parse_buffer(char* buffer) {
   Player* const me = g->players;
   PositionAndOrientation* const positionAndOrientation =
       &g->players->positionAndOrientation;
@@ -2563,7 +2556,7 @@ void parse_buffer(char* buffer) {
   }
 }
 
-void reset_model(void) {
+static void reset_model(void) {
   memset(g->chunks, 0, sizeof(Chunk) * MAX_CHUNKS);
   g->chunk_count = 0;
   memset(g->players, 0, sizeof(Player) * MAX_PLAYERS);
@@ -2582,7 +2575,7 @@ void reset_model(void) {
 }
 
 // returns -1 on failure
-int initialize_craft(int argc, char** argv) {
+static int initialize_craft(int argc, char** argv) {
   // INITIALIZATION //
   curl_global_init(CURL_GLOBAL_DEFAULT);
   srand((unsigned int)time(NULL));

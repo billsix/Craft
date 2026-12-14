@@ -1,0 +1,4 @@
+== bash: 9 files, 13 scopes
+-- functions named exactly twice (definition and one call)
+-- locals named exactly twice inside their function
+tools/update_dep_common.sh:77: local name="$1" src="$2"

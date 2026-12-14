@@ -209,7 +209,9 @@ void db_commit(void) {
   mtx_unlock(&mtx);
 }
 
-void _db_commit(void) { sqlite3_exec(db, "commit; begin;", NULL, NULL, NULL); }
+static void _db_commit(void) {
+  sqlite3_exec(db, "commit; begin;", NULL, NULL, NULL);
+}
 
 void db_auth_set(const char* username, const char* identity_token) {
   if (!db_enabled) {
@@ -353,7 +355,7 @@ void db_insert_block(int p, int q, int x, int y, int z, int w) {
   mtx_unlock(&mtx);
 }
 
-void _db_insert_block(int p, int q, int x, int y, int z, int w) {
+static void _db_insert_block(int p, int q, int x, int y, int z, int w) {
   sqlite3_reset(insert_block_stmt);
   sqlite3_bind_int(insert_block_stmt, 1, p);
   sqlite3_bind_int(insert_block_stmt, 2, q);
@@ -374,7 +376,7 @@ void db_insert_light(int p, int q, int x, int y, int z, int w) {
   mtx_unlock(&mtx);
 }
 
-void _db_insert_light(int p, int q, int x, int y, int z, int w) {
+static void _db_insert_light(int p, int q, int x, int y, int z, int w) {
   sqlite3_reset(insert_light_stmt);
   sqlite3_bind_int(insert_light_stmt, 1, p);
   sqlite3_bind_int(insert_light_stmt, 2, q);
@@ -513,7 +515,7 @@ void db_set_key(int p, int q, int key) {
   mtx_unlock(&mtx);
 }
 
-void _db_set_key(int p, int q, int key) {
+static void _db_set_key(int p, int q, int key) {
   sqlite3_reset(set_key_stmt);
   sqlite3_bind_int(set_key_stmt, 1, p);
   sqlite3_bind_int(set_key_stmt, 2, q);

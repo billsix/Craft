@@ -74,8 +74,7 @@ void gui_show_demo_window() {
     escape_pressed = false;
   }
 
-  ImGuiTabBarFlags tab_bar_flags = ImGuiTabBarFlags_None;
-  if (ImGui::BeginTabBar("Options", tab_bar_flags)) {
+  if (ImGui::BeginTabBar("Options", ImGuiTabBarFlags_None)) {
     if (ImGui::BeginTabItem("Rendering Suppression")) {
       ImGui::Checkbox("Render Chunks", &do_render_chunks);
       ImGui::Checkbox("Render Signs", &do_render_signs);
