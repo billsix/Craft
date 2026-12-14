@@ -118,7 +118,7 @@ GLuint gl_make_shader(GLenum type, const char* const source) {
   if (status == GL_FALSE) {
     int32_t length;
     glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &length);
-    char* const info = calloc((size_t)length, sizeof(char));
+    char* const info = calloc_or_exit((size_t)length, sizeof(char));
     glGetShaderInfoLog(shader, length, NULL, info);
     fprintf(stderr, "glCompileShader failed:\n%s\n", info);
     free(info);
@@ -143,7 +143,7 @@ GLuint gl_make_program(GLuint shader1, GLuint shader2) {
   if (status == GL_FALSE) {
     int32_t length;
     glGetProgramiv(program, GL_INFO_LOG_LENGTH, &length);
-    char* const info = calloc((size_t)length, sizeof(char));
+    char* const info = calloc_or_exit((size_t)length, sizeof(char));
     glGetProgramInfoLog(program, length, NULL, info);
     fprintf(stderr, "glLinkProgram failed: %s\n", info);
     free(info);

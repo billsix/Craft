@@ -21,6 +21,7 @@
  */
 
 #include "map.h"
+#include "util.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -73,7 +74,7 @@ void map_alloc(Map* map,
   map->origin_z = origin_z;
   map->mask = mask;
   map->size = 0;
-  map->data = (MapEntry*)calloc(map->mask + 1, sizeof(MapEntry));
+  map->data = (MapEntry*)calloc_or_exit(map->mask + 1, sizeof(MapEntry));
 }
 
 /*
@@ -91,7 +92,7 @@ void map_copy(Map* dst, const Map* src) {
   dst->origin_z = src->origin_z;
   dst->mask = src->mask;
   dst->size = src->size;
-  dst->data = (MapEntry*)calloc(dst->mask + 1, sizeof(MapEntry));
+  dst->data = (MapEntry*)calloc_or_exit(dst->mask + 1, sizeof(MapEntry));
   memcpy(dst->data, src->data, (dst->mask + 1) * sizeof(MapEntry));
 }
 
@@ -163,7 +164,7 @@ void map_grow(Map* map) {
   new_map.origin_z = map->origin_z;
   new_map.mask = (map->mask << 1) | 1;
   new_map.size = 0;
-  new_map.data = (MapEntry*)calloc(new_map.mask + 1, sizeof(MapEntry));
+  new_map.data = (MapEntry*)calloc_or_exit(new_map.mask + 1, sizeof(MapEntry));
   for (unsigned int i = 0; i <= map->mask; i++) {
     const MapEntry* const entry = map->data + i;
     if (EMPTY_ENTRY(entry)) {

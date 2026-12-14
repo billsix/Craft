@@ -34,6 +34,24 @@ int rand_int(int n) {
   return result;
 }
 
+void* malloc_or_exit(size_t size) {
+  void* const result = malloc(size);
+  if (result == NULL && size != 0) {
+    fprintf(stderr, "out of memory allocating %zu bytes\n", size);
+    exit(1);
+  }
+  return result;
+}
+
+void* calloc_or_exit(size_t count, size_t size) {
+  void* const result = calloc(count, size);
+  if (result == NULL && count != 0 && size != 0) {
+    fprintf(stderr, "out of memory allocating %zu x %zu bytes\n", count, size);
+    exit(1);
+  }
+  return result;
+}
+
 double rand_double(void) { return (double)rand() / (double)RAND_MAX; }
 
 void update_fps(FPS* fps) {
@@ -56,7 +74,7 @@ char* load_file(const char* path) {
   fseek(file, 0, SEEK_END);
   int length = (int)ftell(file);
   rewind(file);
-  char* const data = calloc((size_t)length + 1, sizeof(char));
+  char* const data = calloc_or_exit((size_t)length + 1, sizeof(char));
   fread(data, 1, (size_t)length, file);
   fclose(file);
   return data;
@@ -67,7 +85,7 @@ void flip_image_vertical(unsigned char* data,
                          unsigned int height) {
   const unsigned int size = width * height * 4,
                      stride = sizeof(char) * width * 4;
-  unsigned char* const new_data = malloc(sizeof(unsigned char) * size);
+  unsigned char* const new_data = malloc_or_exit(sizeof(unsigned char) * size);
   for (unsigned int i = 0; i < height; i++) {
     unsigned int j = height - i - 1;
     memcpy(new_data + j * stride, data + i * stride, stride);
@@ -121,7 +139,7 @@ int string_width(const char* input) {
 
 int wrap(const char* input, int max_width, char* output, int max_length) {
   *output = '\0';
-  char* const text = malloc(sizeof(char) * (strlen(input) + 1));
+  char* const text = malloc_or_exit(sizeof(char) * (strlen(input) + 1));
   strcpy(text, input);
   const int space_width = char_width(' ');
   int line_number = 0;
@@ -154,5 +172,6 @@ int wrap(const char* input, int max_width, char* output, int max_length) {
 }
 
 float* malloc_faces(int components, int faces) {
-  return (float*)malloc(sizeof(float) * 6 * (size_t)components * (size_t)faces);
+  return (float*)malloc_or_exit(sizeof(float) * 6 * (size_t)components *
+                                (size_t)faces);
 }

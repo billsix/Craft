@@ -632,9 +632,11 @@ void light_fill(const char* const opaque,
 }
 
 void compute_chunk(WorkerItem* item) {
-  char* const opaque = (char*)calloc(XZ_SIZE * XZ_SIZE * Y_SIZE, sizeof(char));
-  char* const light = (char*)calloc(XZ_SIZE * XZ_SIZE * Y_SIZE, sizeof(char));
-  char* const highest = (char*)calloc(XZ_SIZE * XZ_SIZE, sizeof(char));
+  char* const opaque =
+      (char*)calloc_or_exit(XZ_SIZE * XZ_SIZE * Y_SIZE, sizeof(char));
+  char* const light =
+      (char*)calloc_or_exit(XZ_SIZE * XZ_SIZE * Y_SIZE, sizeof(char));
+  char* const highest = (char*)calloc_or_exit(XZ_SIZE * XZ_SIZE, sizeof(char));
 
   const int ox = item->p * CHUNK_SIZE - CHUNK_SIZE - 1;
   const int oy = -1;
@@ -1208,12 +1210,12 @@ void ensure_chunks_worker(const Player* player, Worker* worker) {
         other_chunk = find_chunk(chunk->p + dp, chunk->q + dq);
       }
       if (other_chunk) {
-        Map* const block_map = malloc(sizeof(Map));
+        Map* const block_map = malloc_or_exit(sizeof(Map));
         {
           // initialize the map
           map_copy(block_map, &other_chunk->map);
         }
-        Map* const light_map = malloc(sizeof(Map));
+        Map* const light_map = malloc_or_exit(sizeof(Map));
         {
           // initialize the map
           map_copy(light_map, &other_chunk->lights);

@@ -33,6 +33,7 @@
 
 #include "client.h"
 #include "tinycthread.h"
+#include "util.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -176,7 +177,7 @@ char* client_recv(void) {
   }
   if (p >= queue) {
     int length = (int)(p - queue + 1);
-    result = malloc(sizeof(char) * (size_t)(length + 1));
+    result = malloc_or_exit(sizeof(char) * (size_t)(length + 1));
     memcpy(result, queue, sizeof(char) * (size_t)length);
     result[length] = '\0';
     int remaining = qsize - length;
@@ -189,7 +190,7 @@ char* client_recv(void) {
 
 int recv_worker(void* arg) {
   (void)arg;  // the thrd_start_t signature; no argument is passed
-  char* const data = malloc(sizeof(char) * RECV_SIZE);
+  char* const data = malloc_or_exit(sizeof(char) * RECV_SIZE);
   while (1) {
     int length;
     if ((length = (int)recv(sd, data, RECV_SIZE - 1, 0)) <= 0) {
@@ -249,7 +250,7 @@ void client_start(void) {
     return;
   }
   running = 1;
-  queue = (char*)calloc(QUEUE_SIZE, sizeof(char));
+  queue = (char*)calloc_or_exit(QUEUE_SIZE, sizeof(char));
   qsize = 0;
   mtx_init(&mutex, mtx_plain);
   if (thrd_create(&recv_thread, recv_worker, NULL) != thrd_success) {

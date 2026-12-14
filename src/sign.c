@@ -21,13 +21,14 @@
  */
 
 #include "sign.h"
+#include "util.h"
 #include <stdlib.h>
 #include <string.h>
 
 void sign_list_alloc(SignList* list, unsigned int capacity) {
   list->capacity = capacity;
   list->size = 0;
-  list->data = (Sign*)calloc(capacity, sizeof(Sign));
+  list->data = (Sign*)calloc_or_exit(capacity, sizeof(Sign));
 }
 
 void sign_list_free(SignList* list) { free(list->data); }
