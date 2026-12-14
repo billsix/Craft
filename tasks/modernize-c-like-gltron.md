@@ -1,112 +1,64 @@
-# Modernize Craft's C like the gltron sweep (cold-start)
+# Modernize Craft's C like the gltron sweep (done 2026-12-14)
 
-**Status:** proposed — needs go-ahead
+A behavior-preserving modernization of the first-party `src/` code, on the method of
+github.com/billsix/gltron-mirror `tasks/archive/2026/10/17/c-modernization-sweep.md`. It
+supersedes the archived `port-to-c23` and `const-correctness-sweep` tasks; the `const`
+pass shipped earlier (commit `e3c9a394`). Done in the overnight batch authorized by
+William Emerison Six <billsix@gmail.com>, 2026-12-14.
 
-**Priority:** 6
+## What changed
 
-**Difficulty:** 6
+- **Warning gate.** `meson.build` builds `src/` as the static library `craft_src` with
+  `-Wall -Wextra -Wpedantic -Wshadow -Wvla -Wwrite-strings -Wformat=2 -Wsign-conversion -Wimplicit-fallthrough`,
+  `-Wstrict-prototypes -Wold-style-definition` for C, and
+  `-Wshorten-64-to-32 -Wimplicit-int-conversion` under clang, with `werror`. `deps/` is
+  compiled into `craft` ungated, and its headers are system headers for `src/`. The
+  flags were confirmed in `compile_commands.json`, not trusted from exit 0.
+- **C23.** The Meson build is gnu23, pinned on `craft_src` as well because reconfiguring
+  an older build directory keeps its `c_std`. CMake stays at C11: MSVC carries the
+  Windows build, so `src/` keeps to C11 syntax (`NULL`, `_Static_assert`, no `[[...]]`).
+- **The worklist** (298 warnings under gcc, 217 under clang) cleared class by class:
+  - 72 empty parameter lists became `(void)` prototypes. That exposed
+    `gui_init(g->window)` passing an argument both C++ definitions ignore; the call now
+    passes none.
+  - GL uniform locations became `int32_t` (`GLint` at both ends); attribute locations
+    stay unsigned with one cast at `glGetAttribLocation`.
+  - `ring_alloc`, `sign_list_alloc` and `map_alloc` take unsigned sizes to match their
+    fields; the other sign and width conversions are casts at the boundary.
+  - Shadowed locals were renamed (`light` to `face_light` in the mesher, and others).
+  - Callback parameters fixed by GLFW, `GLDEBUGPROC` and `thrd_start_t` signatures are
+    marked `(void)name;`.
+  - The `N,` and `S,` protocol lines scan with literal formats, their widths tied to the
+    buffers by `_Static_assert`.
+- **Checked allocation.** Every `malloc`/`calloc` in `src/*.c` goes through
+  `malloc_or_exit` / `calloc_or_exit` (`util.c`), which print and `exit(1)` on
+  exhaustion, Craft's existing fatal-error strategy (now stated in `CLAUDE.md`).
 
-**Created:** 2026-10-17 (William Emerison Six <billsix@gmail.com>)
+## Behavior changes (each a fix)
 
-**Supersedes / consolidates:** the now-archived `port-to-c23.md` and
-`const-correctness-sweep.md` (both the piecemeal precursors of this — folded in here as
-Phases 4 and 3, archived 2026-10-17 to `tasks/archive/2026/10/17/`). Complements
-`fix-verified-bugs.md` (its remaining B4–B7 defects) and the existing archived sanitizer
-gate.
+- `/identity` and `/login` scanned `%128s` into 128-byte buffers, a one-byte overflow;
+  now `%127s`.
+- `char_width` indexed its 128-entry table with a possibly negative `char`; a non-ASCII
+  byte now has width 0.
+- A database path longer than its buffer is still truncated, and now reported on stderr.
+- An allocation failure exits with a message instead of dereferencing `NULL`.
 
-**Depends on:** `add-container-template.md` — **SATISFIED 2026-10-17** (archived); the
-Meson build + Fedora/Podman container now exist, so Phase 1 can wire the warning gate
-into `meson.build` and build in-container.
+## Left alone, with reasons
 
-## BLUF
-
-Run a single behavior-preserving C modernization sweep over Craft's first-party source
-(`src/`, ~7 KLOC: 14 `.c` + 3 `.cpp`), using the method gltron used on 2026-10-17
-(`github.com/billsix/gltron-mirror`,
-`tasks/archive/2026/10/17/c-modernization-sweep.md`). The headline for Craft: **it has
-no warning flags at all today** (not even `-Wall`) — so the biggest, highest-value step
-is wiring the raised `-Werror` warning gate and driving it to zero. Then the real safety
-payload (the ~28 unchecked allocations), then the safe idioms (`const`, double-`const`,
-`size_t` at boundaries), then the C23 niceties. "Done" = the raised gate is green under
-clang **and** gcc, the existing ASan+UBSan gate (`make sanitize`) still passes, and no
-gameplay behavior changed. `deps/` is upstream — **scope to `src/` only**.
-
-## Context (read first)
-
-1. **Method template** — gltron's archived sweep (above) + the shared
-   `c-coding-standard.md` and `c-modernization-sweep.md` reference docs
-   (`github.com/billsix/runClaudeInContainer`, `tasks/reference/`). Class-by-class,
-   behavior-preserving, **boundary casts not member retypes** for sign-conversion, fresh
-   per-directory Edit-only subagents for the mechanical bulk, verify each.
-2. **Craft C state (surveyed 2026-10-17):**
-   - **C11, C++17. Zero warning flags** anywhere (CMake/Makefile) — the sanitizer gate
-     adds `-fsanitize` but no `-W`. `.clang-format` = google, `SortIncludes: Never`.
-   - **Already decent:** 0 bare `sprintf` (20 `snprintf`); heavy `const` already (e.g.
-     `main.c` ~203 `const`, some `char *const` idioms); good hygiene for 2013-era code.
-   - **Biggest payload — ~28 malloc/calloc/realloc sites mostly unchecked**, e.g.
-     `auth.c:35`, `client.c:180/193`, `util.c:60/70/119`, `gl_render.c:106/131`,
-     `main.c:1118/1123`, and a `malloc_faces()` helper. NULL-check + state owner
-     contracts (the gltron payload).
-   - `NULL` (47 in `.c`) — leave as C `NULL` or move to `nullptr` under a C23 pin; the 3
-     `.cpp` files should use `nullptr`. int/size_t mixing is modest (only 3 `size_t` in
-     `src/`); signed `int` lengths feed size-taking APIs — tighten at boundaries with
-     casts, don't churn the domain ints.
-   - Platform `#ifdef`s confined to `auth.c` + `client.c` (Winsock vs POSIX). `main.c`
-     is 2900 lines (a possible later split — out of scope here).
-3. **Craft is a reference fork, not a strict teaching artifact** like gltron — but still
-   be surgical and behavior-preserving; there is **no headless game test**, only the
-   GL-free `make sanitize` gate, so state per change what went unverified.
-
-## Plan (phased; mirrors the gltron sweep)
-
-### Phase 0 — nets
-
-- [ ] Confirm the ASan+UBSan gate (`make sanitize` / `craft_smoke`) builds and passes as
-  the runtime net before mutating memory code. (It exists:
-  `tasks/archive/2026/08/03/add-sanitizer-gate.md`.)
-
-### Phase 1 — wire the warning gate (the big new thing for Craft)
-
-- [ ] In the Meson build (`add-container-template.md`), add the raised first-party
-  warning set scoped to `src/` (not `deps/`):
-  `-Wall -Wextra -Wpedantic -Wshadow -Wvla -Wwrite-strings     -Wformat=2 -Wsign-conversion`
-  (+ clang-only `-Wshorten-64-to-32 -Wimplicit-int-conversion`), `werror=true` once
-  clean. Build under **clang and gcc**. Capture the worklist first; triage per class
-  (fix / opt-out / drop a flag) like gltron did — expect a lot, since nothing was
-  enforced.
-
-### Phase 2 — safety payload
-
-- [ ] NULL-check the ~28 allocations; `realloc` into a temp; state owner contracts;
-  `[[nodiscard]]` on allocators. Keep any by-design exit-time leaks. (sprintf is already
-  clean; audit `strcpy`.)
-
-### Phase 3 — safe idioms, class-by-class
-
-- [x] `const` + **double-`const` (`const T* const`)** pointer-correctness pass —
-  **SHIPPED 2026-10-17, commit `e3c9a394`** (part of the cross-fleet const sweep, ahead
-  of this umbrella). It was done **un-gated** (Craft has no `-Werror` yet), validated
-  only by a clang discards-qualifiers check, so **Phase 1 re-verifies it** once the
-  raised warning gate is wired.
-- [ ] `size_t` / boundary casts for the signed-length→size-API sites (cast at the
-  boundary; don't retype domain ints that do arithmetic). (Not part of `e3c9a394`.)
-
-### Phase 4 — C23 idioms (if the C standard is pinned to C23 — this absorbs `port-to-c23.md`)
-
-- [ ] Pin `-std=c23` for `src/` (Meson and/or CMake); `nullptr` in the `.cpp` (and `.c`
-  under the pin); `[[maybe_unused]]`/`[[fallthrough]]` where apt; `static_assert` for
-  real invariants.
-- **MSVC / cross-platform caveat (carried from the archived `port-to-c23.md` Q3):**
-  CMake stays the Windows/macOS build (decided 2026-10-17,
-  `tasks/archive/2026/10/17/retire-cmake.md`), and the MSVC path has weaker C23 support.
-  So either confirm MSVC builds clean under `-std=c23`, or pin C23 only on the Meson
-  (Linux, clang+gcc) build and keep the CMake path at C11/C17 — don't silently break the
-  Win/Mac build. Open questions from the precursor (scope = `src/` only; adopt features
-  vs compile-clean) are answered in the BLUF/Context above: `src/`-only, adopt the
-  niceties, green under clang + gcc.
+- Dead state removed rather than kept: the client byte counters (read only by a
+  commented-out `printf`) and an unused running total in `cube.c`.
+- The one `strcpy` (`util.c`) copies into an exactly sized buffer; `snprintf` gains
+  nothing there.
+- The Vulkan backend: its build was already broken on `master` (`gl_render.h` uses GL
+  types; the ImGui Vulkan API drifted), so `vulkan_render.c` and `gui-vulkan.cpp` were
+  not swept. They join the gate when the Vulkan task makes them build.
+- `[[nodiscard]]` on the allocators: C23-only syntax, which the C11 CMake build forbids.
 
 ## Verification
 
-Raised-warning build green under clang + gcc; `make sanitize` (ASan+UBSan) green; built
-in the container (`add-container-template.md`). No general test suite — state unverified
-changes per the sweep method.
+In the `craft` image (freshly built 2026-12-14): Meson builds under clang and gcc green
+with the gate; the ASan and UBSan smoke harness passed through Meson's `sanitizer_gate`
+option (the image has no `cmake`, so `make sanitize` cannot run in it); and a headless
+frame (Xvfb, Mesa llvmpipe) matched the pre-sweep frame except the fps counter. The
+gameplay paths a single frame does not reach (networking, typing commands, the sign
+protocol) are unverified at runtime.

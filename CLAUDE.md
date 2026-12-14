@@ -55,7 +55,7 @@ CMake).
 
 ```
 Craft/
-├── meson.build           # Linux dev build (Meson + Ninja, C11 + C++17); built in-container
+├── meson.build           # Linux dev build (Meson + Ninja, gnu23 + C++17, src/ -Werror gate)
 ├── meson_options.txt     # opengl/vulkan/only_render_one_chunk/no_threads/sanitizer_gate
 ├── CMakeLists.txt        # cross-platform build (CMake ≥ 4.0); carries Windows/macOS
 ├── Makefile              # container contract (make image/build/shell/run/format/lint/…)
@@ -181,7 +181,15 @@ upstream.
 
 ## Conventions
 
-- **C11** for `src/*.c`, **C++17** for the ImGui/gui glue.
+- **C11 syntax** for `src/*.c`, **C++17** for the ImGui/gui glue. The Meson build
+  compiles C as gnu23; CMake (Windows/macOS) stays at C11 for MSVC, so no C23-only
+  syntax (`nullptr`, `[[...]]` attributes) in `.c` files.
+- **Warning gate:** Meson builds `src/` as the `craft_src` library with
+  `-Wall -Wextra -Wpedantic -Wshadow -Wvla -Wwrite-strings -Wformat=2 -Wsign-conversion`
+  and more, under `werror`; `deps/` is not gated. A new warning is fixed at the source:
+  a cast at the boundary, `(void)param;` for a parameter fixed by a callback signature.
+- **Errors:** a fatal error prints to stderr and calls `exit(1)`. Allocate with
+  `malloc_or_exit` / `calloc_or_exit` (`util.h`), which never return `NULL`.
 - `clang-format` **google** style with `SortIncludes: Never` (`.clang-format`) — include
   order is intentional — plus the fleet keys that put each argument of a call or
   declaration that does not fit on its own line. Run it with `make format`
@@ -228,11 +236,10 @@ shipped (`tasks/archive/2026/10/17/add-container-template.md`) — Meson is the 
 build (in-container), CMake stays cross-platform. **Decided 2026-10-17:** keep both
 builds in parallel — CMake stays as the cross-platform (Windows/macOS) build, Meson is
 the Linux dev build (`tasks/archive/2026/10/17/retire-cmake.md`, the archived decision
-record). `modernize-c-like-gltron.md` is a unified behavior-preserving C sweep (warning
-`-Werror` gate — Craft has none today — + allocation safety + `const`/double-`const` +
-C23) that **supersedes** the now-archived `port-to-c23` + `const-correctness-sweep`; its
-`const`/double-`const` pass already shipped (commit `e3c9a394`), the warning gate + C23
-phases remain. The server half stays `server-dockerfile.md`
+record). **Done 2026-12-14:** the behavior-preserving C sweep — the `src/` `-Werror`
+gate, checked allocation, the gnu23 Meson pin
+(`tasks/archive/2026/12/14/modernize-c-like-gltron.md`). The server half stays
+`server-dockerfile.md`
 
 - `revive-python-server.md`.
 

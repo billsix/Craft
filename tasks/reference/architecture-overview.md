@@ -9,12 +9,12 @@ per-subsystem craft task docs in `tasks/`.
 
 ## What Craft is
 
-A voxel ("Minecraft-like") engine in **C11 + C++17**, forked from Michael Fogleman's
-Craft (2013) by William Emerison Six (2020). A real-time GLFW + modern-OpenGL app: opens
-a window, needs a GL (or Vulkan) context, runs an input-driven event loop. **No headless
-mode**; the only automated coverage is the sanitizer smoke test over the GL-free core.
-~8,400 lines of first-party C/C++ in `src/` plus a Python multiplayer server. Build is
-CMake (≥4.0); `Makefile` is a thin wrapper.
+A voxel ("Minecraft-like") engine in **C (C11 syntax; the Meson build compiles gnu23) +
+C++17**, forked from Michael Fogleman's Craft (2013) by William Emerison Six (2020). A
+real-time GLFW + modern-OpenGL app: opens a window, needs a GL (or Vulkan) context, runs
+an input-driven event loop. **No headless mode**; the only automated coverage is the
+sanitizer smoke test over the GL-free core. ~8,400 lines of first-party C/C++ in `src/`
+plus a Python multiplayer server. Build is CMake (≥4.0); `Makefile` is a thin wrapper.
 
 **The fork's central idea:** a **compile-time-selected render backend**. `main.c` is
 written against a backend-agnostic API; `gl_render.{c,h}` and `vulkan_render.{c,h}`
