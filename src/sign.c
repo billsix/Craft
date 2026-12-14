@@ -24,7 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void sign_list_alloc(SignList* list, int capacity) {
+void sign_list_alloc(SignList* list, unsigned int capacity) {
   list->capacity = capacity;
   list->size = 0;
   list->data = (Sign*)calloc(capacity, sizeof(Sign));
@@ -68,7 +68,7 @@ void sign_list_add(SignList* list,
 
 int sign_list_remove(SignList* list, int x, int y, int z, int face) {
   int result = 0;
-  for (int i = 0; i < list->size; i++) {
+  for (int i = 0; i < (int)list->size; i++) {
     Sign* const e = list->data + i;
     if (e->x == x && e->y == y && e->z == z && e->face == face) {
       const Sign* const other = list->data + (--list->size);
@@ -82,7 +82,7 @@ int sign_list_remove(SignList* list, int x, int y, int z, int face) {
 
 int sign_list_remove_all(SignList* list, int x, int y, int z) {
   int result = 0;
-  for (int i = 0; i < list->size; i++) {
+  for (int i = 0; i < (int)list->size; i++) {
     Sign* const e = list->data + i;
     if (e->x == x && e->y == y && e->z == z) {
       const Sign* const other = list->data + (--list->size);

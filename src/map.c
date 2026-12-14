@@ -63,7 +63,11 @@ int hash(int x, int y, int z) {
  * Initialize the struct.
  *
  */
-void map_alloc(Map* map, int origin_x, int origin_y, int origin_z, int mask) {
+void map_alloc(Map* map,
+               int origin_x,
+               int origin_y,
+               int origin_z,
+               unsigned int mask) {
   map->origin_x = origin_x;
   map->origin_y = origin_y;
   map->origin_z = origin_z;
@@ -100,7 +104,7 @@ void map_copy(Map* dst, const Map* src) {
  * w == 0 on a key that is not present is a no-op (there is no real deletion).
  */
 int map_set(Map* map, int x, int y, int z, int w) {
-  unsigned int index = hash(x, y, z) & map->mask;
+  unsigned int index = (unsigned int)hash(x, y, z) & map->mask;
   x -= map->origin_x;
   y -= map->origin_y;
   z -= map->origin_z;
@@ -116,14 +120,14 @@ int map_set(Map* map, int x, int y, int z, int w) {
   }
   if (overwrite) {
     if (entry->e.w != w) {
-      entry->e.w = w;
+      entry->e.w = (char)w;
       return 1;
     }
   } else if (w) {
-    entry->e.x = x;
-    entry->e.y = y;
-    entry->e.z = z;
-    entry->e.w = w;
+    entry->e.x = (unsigned char)x;
+    entry->e.y = (unsigned char)y;
+    entry->e.z = (unsigned char)z;
+    entry->e.w = (char)w;
     map->size++;
     if (map->size * 2 > map->mask) {
       map_grow(map);
@@ -134,7 +138,7 @@ int map_set(Map* map, int x, int y, int z, int w) {
 }
 
 int map_get(const Map* const map, int x, int y, int z) {
-  unsigned int index = hash(x, y, z) & map->mask;
+  unsigned int index = (unsigned int)hash(x, y, z) & map->mask;
   x -= map->origin_x;
   y -= map->origin_y;
   z -= map->origin_z;

@@ -39,7 +39,7 @@ typedef struct {
   Sign* data;
 } SignList;
 
-void sign_list_alloc(SignList* list, int capacity);
+void sign_list_alloc(SignList* list, unsigned int capacity);
 void sign_list_free(SignList* list);
 void sign_list_grow(SignList* list);
 void sign_list_add(SignList* list,

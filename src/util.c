@@ -54,10 +54,10 @@ char* load_file(const char* path) {
     exit(1);
   }
   fseek(file, 0, SEEK_END);
-  int length = ftell(file);
+  int length = (int)ftell(file);
   rewind(file);
-  char* const data = calloc(length + 1, sizeof(char));
-  fread(data, 1, length, file);
+  char* const data = calloc((size_t)length + 1, sizeof(char));
+  fread(data, 1, (size_t)length, file);
   fclose(file);
   return data;
 }
@@ -106,12 +106,13 @@ int char_width(char input) {
       8, 6, 6, 3, 6, 3, 6, 6, 4, 7, 6, 6, 6, 6, 5, 6, 6, 2, 5, 5, 2, 9,
       6, 6, 6, 6, 6, 6, 5, 6, 6, 6, 6, 6, 6, 4, 2, 5, 7, 0};
   /* clang-format on */
-  return lookup[input];
+  // A byte outside the table (non-ASCII) has no glyph and no width.
+  return (unsigned char)input < 128 ? lookup[(unsigned char)input] : 0;
 }
 
 int string_width(const char* input) {
   int result = 0;
-  const int length = strlen(input);
+  const int length = (int)strlen(input);
   for (int i = 0; i < length; i++) {
     result += char_width(input[i]);
   }
@@ -135,17 +136,17 @@ int wrap(const char* input, int max_width, char* output, int max_length) {
         if (line_width + token_width > max_width) {
           line_width = 0;
           line_number++;
-          strncat(output, "\n", max_length - strlen(output) - 1);
+          strncat(output, "\n", (size_t)max_length - strlen(output) - 1);
         } else {
-          strncat(output, " ", max_length - strlen(output) - 1);
+          strncat(output, " ", (size_t)max_length - strlen(output) - 1);
         }
       }
-      strncat(output, token, max_length - strlen(output) - 1);
+      strncat(output, token, (size_t)max_length - strlen(output) - 1);
       line_width += token_width + space_width;
       token = tokenize(NULL, " ", &key2);
     }
     line_number++;
-    strncat(output, "\n", max_length - strlen(output) - 1);
+    strncat(output, "\n", (size_t)max_length - strlen(output) - 1);
     line = tokenize(NULL, "\r\n", &key1);
   }
   free(text);
@@ -153,5 +154,5 @@ int wrap(const char* input, int max_width, char* output, int max_length) {
 }
 
 float* malloc_faces(int components, int faces) {
-  return (float*)malloc(sizeof(float) * 6 * components * faces);
+  return (float*)malloc(sizeof(float) * 6 * (size_t)components * (size_t)faces);
 }

@@ -101,7 +101,9 @@ GLuint gl_gen_buffer(GLsizei size, const float* const data) {
 void gl_del_buffer(GLuint buffer) { glDeleteBuffers(1, &buffer); }
 
 GLuint gl_gen_faces(int components, int faces, float* data) {
-  GLuint buffer = gl_gen_buffer(sizeof(float) * 6 * components * faces, data);
+  GLuint buffer = gl_gen_buffer(
+      (GLsizei)(sizeof(float) * 6 * (size_t)components * (size_t)faces),
+      data);
   free(data);
   return buffer;
 }
@@ -116,7 +118,7 @@ GLuint gl_make_shader(GLenum type, const char* const source) {
   if (status == GL_FALSE) {
     int32_t length;
     glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &length);
-    char* const info = calloc(length, sizeof(char));
+    char* const info = calloc((size_t)length, sizeof(char));
     glGetShaderInfoLog(shader, length, NULL, info);
     fprintf(stderr, "glCompileShader failed:\n%s\n", info);
     free(info);
@@ -141,7 +143,7 @@ GLuint gl_make_program(GLuint shader1, GLuint shader2) {
   if (status == GL_FALSE) {
     int32_t length;
     glGetProgramiv(program, GL_INFO_LOG_LENGTH, &length);
-    char* const info = calloc(length, sizeof(char));
+    char* const info = calloc((size_t)length, sizeof(char));
     glGetProgramInfoLog(program, length, NULL, info);
     fprintf(stderr, "glLinkProgram failed: %s\n", info);
     free(info);
@@ -177,8 +179,8 @@ void gl_load_png_texture(const char* const file_name) {
   glTexImage2D(GL_TEXTURE_2D,
                0,
                GL_RGBA,
-               width,
-               height,
+               (GLsizei)width,
+               (GLsizei)height,
                0,
                GL_RGBA,
                GL_UNSIGNED_BYTE,
@@ -193,6 +195,11 @@ void GLAPIENTRY GLMessageCallback(GLenum source,
                                   GLsizei length,
                                   const GLchar* message,
                                   const void* userParam) {
+  // source, id, length and userParam are fixed by the GLDEBUGPROC signature.
+  (void)source;
+  (void)id;
+  (void)length;
+  (void)userParam;
   char severity_name[100];
   memset(&severity_name, 0, sizeof(char) * sizeof(severity_name));
   switch (severity) {
@@ -260,14 +267,14 @@ void gl_initiliaze_global_state(void) {
 
 #define SHADER_DIR RESOURCE_PATH "/shaders/"
 
-  int32_t program = gl_load_program(SHADER_DIR "block_vertex.glsl",
-                                    SHADER_DIR "block_fragment.glsl");
+  GLuint program = gl_load_program(SHADER_DIR "block_vertex.glsl",
+                                   SHADER_DIR "block_fragment.glsl");
   // initiliaze shaders
   block_attrib = (Block_Attributes){
       .program = program,
-      .position = glGetAttribLocation(program, "position"),
-      .normal = glGetAttribLocation(program, "normal"),
-      .uv = glGetAttribLocation(program, "uv"),
+      .position = (GLuint)glGetAttribLocation(program, "position"),
+      .normal = (GLuint)glGetAttribLocation(program, "normal"),
+      .uv = (GLuint)glGetAttribLocation(program, "uv"),
       .matrix = glGetUniformLocation(program, "matrix"),
       .sampler = glGetUniformLocation(program, "sampler"),
       .camera = glGetUniformLocation(program, "camera"),
@@ -281,31 +288,31 @@ void gl_initiliaze_global_state(void) {
 
   program = gl_load_program(SHADER_DIR "line_vertex.glsl",
                             SHADER_DIR "line_fragment.glsl");
-  line_attrib =
-      (Line_Attributes){.program = program,
-                        .position = glGetAttribLocation(program, "position"),
-                        .matrix = glGetUniformLocation(program, "matrix")};
+  line_attrib = (Line_Attributes){
+      .program = program,
+      .position = (GLuint)glGetAttribLocation(program, "position"),
+      .matrix = glGetUniformLocation(program, "matrix")};
 
   program = gl_load_program(SHADER_DIR "text_vertex.glsl",
                             SHADER_DIR "text_fragment.glsl");
-  text_attrib =
-      (Text_Attributes){.program = program,
-                        .position = glGetAttribLocation(program, "position"),
-                        .uv = glGetAttribLocation(program, "uv"),
-                        .matrix = glGetUniformLocation(program, "matrix"),
-                        .sampler = glGetUniformLocation(program, "sampler"),
-                        .is_sign = glGetUniformLocation(program, "is_sign")};
+  text_attrib = (Text_Attributes){
+      .program = program,
+      .position = (GLuint)glGetAttribLocation(program, "position"),
+      .uv = (GLuint)glGetAttribLocation(program, "uv"),
+      .matrix = glGetUniformLocation(program, "matrix"),
+      .sampler = glGetUniformLocation(program, "sampler"),
+      .is_sign = glGetUniformLocation(program, "is_sign")};
 
   program = gl_load_program(SHADER_DIR "sky_vertex.glsl",
                             SHADER_DIR "sky_fragment.glsl");
-  sky_attrib =
-      (Sky_Attributes){.program = program,
-                       .position = glGetAttribLocation(program, "position"),
-                       .normal = glGetAttribLocation(program, "normal"),
-                       .uv = glGetAttribLocation(program, "uv"),
-                       .matrix = glGetUniformLocation(program, "matrix"),
-                       .sampler = glGetUniformLocation(program, "sampler"),
-                       .timer = glGetUniformLocation(program, "timer")};
+  sky_attrib = (Sky_Attributes){
+      .program = program,
+      .position = (GLuint)glGetAttribLocation(program, "position"),
+      .normal = (GLuint)glGetAttribLocation(program, "normal"),
+      .uv = (GLuint)glGetAttribLocation(program, "uv"),
+      .matrix = glGetUniformLocation(program, "matrix"),
+      .sampler = glGetUniformLocation(program, "sampler"),
+      .timer = glGetUniformLocation(program, "timer")};
 
   glGenVertexArrays(1, &chunk_vertex_array);
   glBindVertexArray(chunk_vertex_array);
@@ -650,12 +657,11 @@ void gl_render_text(const float* const matrix,
   glUniform1i(text_attrib.sampler, 0);
   // extra1 = is_sign
   glUniform1i(text_attrib.is_sign, 0);
-  int length = (int)strlen(text);
+  const int length = (int)strlen(text);
   x -= n * justify * (length - 1) / 2;
   GLuint text_buffer;
   {
     // initialize text_buffer
-    const int length = (int)strlen(text);
     float* const data = malloc_faces(4, length);
     for (int i = 0; i < length; i++) {
       make_character(data + i * 24, x, y, n / 2, n, text[i]);

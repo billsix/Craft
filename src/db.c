@@ -269,7 +269,7 @@ int db_auth_get(const char* username,
   sqlite3_bind_text(stmt, 1, username, -1, NULL);
   if (sqlite3_step(stmt) == SQLITE_ROW) {
     const char* const a = (const char*)sqlite3_column_text(stmt, 0);
-    strncpy(identity_token, a, identity_token_length - 1);
+    strncpy(identity_token, a, (size_t)identity_token_length - 1);
     identity_token[identity_token_length - 1] = '\0';
     result = 1;
   }
@@ -293,9 +293,9 @@ int db_auth_get_selected(char* username,
   if (sqlite3_step(stmt) == SQLITE_ROW) {
     const char* const a = (const char*)sqlite3_column_text(stmt, 0);
     const char* const b = (const char*)sqlite3_column_text(stmt, 1);
-    strncpy(username, a, username_length - 1);
+    strncpy(username, a, (size_t)username_length - 1);
     username[username_length - 1] = '\0';
-    strncpy(identity_token, b, identity_token_length - 1);
+    strncpy(identity_token, b, (size_t)identity_token_length - 1);
     identity_token[identity_token_length - 1] = '\0';
     result = 1;
   }
@@ -549,6 +549,7 @@ void db_worker_stop(void) {
 }
 
 int db_worker_run(void* arg) {
+  (void)arg;  // the thrd_start_t signature; no argument is passed
   int running = 1;
   while (running) {
     RingEntry e;

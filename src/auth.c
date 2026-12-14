@@ -45,7 +45,7 @@ int get_access_token(char* result,
                      const char* username,
                      const char* identity_token) {
   static char url[] = "https://craft.michaelfogleman.com/api/1/identity";
-  strncpy(result, "", length);
+  strncpy(result, "", (size_t)length);
   CURL* const curl = curl_easy_init();
   if (curl) {
     char post[MAX_POST_LENGTH] = {0};
@@ -60,14 +60,14 @@ int get_access_token(char* result,
     curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0);
 #endif
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write_function);
-    curl_easy_setopt(curl, CURLOPT_WRITEDATA, response);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, (void*)response);
     curl_easy_setopt(curl, CURLOPT_URL, url);
     curl_easy_setopt(curl, CURLOPT_POSTFIELDS, post);
     CURLcode code = curl_easy_perform(curl);
     curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &http_code);
     curl_easy_cleanup(curl);
     if (code == CURLE_OK && http_code == 200) {
-      strncpy(result, response, length);
+      strncpy(result, response, (size_t)length);
       return 1;
     }
   }

@@ -1,8 +1,9 @@
 project('craft', ['c', 'cpp'],
   version: '1.0',
-  # gnu11/gnu++17 (GNU extensions on) matches CMake's default C_EXTENSIONS=ON;
-  # strict c11 hides pthread_rwlock_t etc. behind feature-test macros.
-  default_options: ['c_std=gnu11', 'cpp_std=gnu++17'])
+  # GNU extensions on (strict c23 hides pthread_rwlock_t etc. behind feature-test
+  # macros). Only this Linux build is C23; the CMake build that carries Windows and
+  # macOS stays at C11 for MSVC, so src/ keeps to C11 syntax.
+  default_options: ['c_std=gnu23', 'cpp_std=gnu++17'])
 
 # NOTE: Meson port of the CMake build (Linux client first; Windows/macOS -- which
 # vendor glfw/curl/sqlite via deps/ subprojects and use the .bat files -- are
@@ -49,6 +50,29 @@ inc = include_directories(
   'deps/imgui',
   'deps/imgui/backends',
 )
+# The same paths with deps/ as system headers, so the src/ warning gate below does not
+# report third-party code.
+src_inc = [
+  include_directories('.', 'src'),
+  include_directories(
+    'deps/gl3w/include',
+    'deps/lodepng',
+    'deps/noise',
+    'deps/tinycthread',
+    'deps/imgui',
+    'deps/imgui/backends',
+    is_system: true),
+]
+
+# ---- the first-party warning gate: src/ only, fatal (werror) ----
+warning_args = [
+  '-Wall', '-Wextra', '-Wpedantic', '-Wshadow', '-Wvla', '-Wwrite-strings',
+  '-Wformat=2', '-Wsign-conversion', '-Wimplicit-fallthrough',
+]
+if cc.get_id() == 'clang'
+  warning_args += ['-Wshorten-64-to-32', '-Wimplicit-int-conversion']
+endif
+c_warning_args = warning_args + ['-Wstrict-prototypes', '-Wold-style-definition']
 
 # ---- dependencies (Linux path: system glfw3/libcurl/sqlite3 + GL/dl/m/threads) ----
 glfw_dep   = dependency('glfw3')
@@ -65,11 +89,13 @@ if vulkan
 endif
 
 # ---- source lists ----
-craft_sources = files(
+src_sources = files(
   'src/auth.c', 'src/client.c', 'src/cube.c', 'src/db.c', 'src/item.c',
   'src/main.c', 'src/map.c', 'src/matrix.c', 'src/ring.c', 'src/sign.c',
   'src/util.c', 'src/world.c',
   'src/gui.cpp',
+)
+craft_sources = files(
   # vendored, compiled straight in (sqlite is the system lib on Linux)
   'deps/lodepng/lodepng.c',
   'deps/noise/noise.c',
@@ -86,20 +112,28 @@ if opengl
   renderer_sources = files(
     'deps/gl3w/src/gl3w.c',
     'deps/imgui/backends/imgui_impl_opengl3.cpp',
-    'src/gl_render.c',
-    'src/gui-gl.cpp',
   )
+  src_sources += files('src/gl_render.c', 'src/gui-gl.cpp')
 else
   renderer_sources = files(
     'deps/imgui/backends/imgui_impl_vulkan.cpp',
-    'src/vulkan_render.c',
-    'src/gui-vulkan.cpp',
   )
+  src_sources += files('src/vulkan_render.c', 'src/gui-vulkan.cpp')
 endif
+
+craft_src = static_library('craft_src',
+  src_sources, config_h,
+  include_directories: src_inc,
+  dependencies: craft_deps,
+  c_args: c_warning_args,
+  cpp_args: warning_args,
+  # Pinned here too: reconfiguring an older build directory keeps its c_std.
+  override_options: ['werror=true', 'c_std=gnu23'])
 
 executable('craft',
   craft_sources, renderer_sources, config_h,
   include_directories: inc,
+  link_with: craft_src,
   dependencies: craft_deps,
   install: true,
   install_dir: get_option('bindir'))

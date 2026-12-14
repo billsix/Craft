@@ -40,8 +40,7 @@
 #define QUEUE_SIZE 1048576
 #define RECV_SIZE 4096
 
-static int client_enabled = 0, running = 0, sd = 0, bytes_sent = 0,
-           bytes_received = 0, qsize = 0;
+static int client_enabled = 0, running = 0, sd = 0, qsize = 0;
 static char* queue = 0;
 static thrd_t recv_thread;
 static mtx_t mutex;
@@ -52,18 +51,18 @@ void client_disable(void) { client_enabled = 0; }
 
 int get_client_enabled(void) { return client_enabled; }
 
-int client_sendall(int sd, const char* data, int length) {
+int client_sendall(int socket_descriptor, const char* data, int length) {
   if (!client_enabled) {
     return 0;
   }
   int count = 0;
   while (count < length) {
-    int n = send(sd, data + count, length - count, 0);
+    int n =
+        (int)send(socket_descriptor, data + count, (size_t)(length - count), 0);
     if (n == -1) {
       return -1;
     }
     count += n;
-    bytes_sent += n;
   }
   return 0;
 }
@@ -72,7 +71,7 @@ void client_send(const char* data) {
   if (!client_enabled) {
     return;
   }
-  if (client_sendall(sd, data, strlen(data)) == -1) {
+  if (client_sendall(sd, data, (int)strlen(data)) == -1) {
     perror("client_sendall");
     exit(1);
   }
@@ -176,24 +175,24 @@ char* client_recv(void) {
     p--;
   }
   if (p >= queue) {
-    int length = p - queue + 1;
-    result = malloc(sizeof(char) * (length + 1));
-    memcpy(result, queue, sizeof(char) * length);
+    int length = (int)(p - queue + 1);
+    result = malloc(sizeof(char) * (size_t)(length + 1));
+    memcpy(result, queue, sizeof(char) * (size_t)length);
     result[length] = '\0';
     int remaining = qsize - length;
-    memmove(queue, p + 1, remaining);
+    memmove(queue, p + 1, (size_t)remaining);
     qsize -= length;
-    bytes_received += length;
   }
   mtx_unlock(&mutex);
   return result;
 }
 
 int recv_worker(void* arg) {
+  (void)arg;  // the thrd_start_t signature; no argument is passed
   char* const data = malloc(sizeof(char) * RECV_SIZE);
   while (1) {
     int length;
-    if ((length = recv(sd, data, RECV_SIZE - 1, 0)) <= 0) {
+    if ((length = (int)recv(sd, data, RECV_SIZE - 1, 0)) <= 0) {
       if (running) {
         perror("recv");
         exit(1);
@@ -206,7 +205,7 @@ int recv_worker(void* arg) {
       int done = 0;
       mtx_lock(&mutex);
       if (qsize + length < QUEUE_SIZE) {
-        memcpy(queue + qsize, data, sizeof(char) * (length + 1));
+        memcpy(queue + qsize, data, sizeof(char) * (size_t)(length + 1));
         qsize += length;
         done = 1;
       }
@@ -234,7 +233,7 @@ void client_connect(const char* hostname, int port) {
   memset(&address, 0, sizeof(address));
   address.sin_family = AF_INET;
   address.sin_addr.s_addr = ((struct in_addr*)(host->h_addr_list[0]))->s_addr;
-  address.sin_port = htons(port);
+  address.sin_port = htons((uint16_t)port);
   if ((sd = socket(AF_INET, SOCK_STREAM, 0)) == -1) {
     perror("socket");
     exit(1);
@@ -272,6 +271,4 @@ void client_stop(void) {
   // mtx_destroy(&mutex);
   qsize = 0;
   free(queue);
-  // printf("Bytes Sent: %d, Bytes Received: %d\n",
-  //     bytes_sent, bytes_received);
 }

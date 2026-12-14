@@ -292,9 +292,10 @@ int chunk_visible(const float planes[6][4], int p, int q, int miny, int maxy) {
   for (int i = 0; i < n; i++) {
     int in = 0, out = 0;
     for (int j = 0; j < 8; j++) {
-      float d = planes[i][0] * points[j][0] + planes[i][1] * points[j][1] +
-                planes[i][2] * points[j][2] + planes[i][3];
-      if (d < 0) {
+      float distance = planes[i][0] * points[j][0] +
+                       planes[i][1] * points[j][1] +
+                       planes[i][2] * points[j][2] + planes[i][3];
+      if (distance < 0) {
         out++;
       } else {
         in++;
@@ -518,7 +519,7 @@ int _gen_sign_buffer(float* data,
   char* key;
   char* line = tokenize(lines, "\n", &key);
   while (line) {
-    const int length = strlen(line);
+    const int length = (int)strlen(line);
     int line_width = string_width(line);
     {
       line_width = MIN_NUMBER(line_width, max_width);
@@ -621,7 +622,7 @@ void light_fill(const char* const opaque,
   if (!force && opaque[XYZ(x, y, z)]) {
     return;
   }
-  light[XYZ(x, y, z)] = w--;
+  light[XYZ(x, y, z)] = (char)w--;
   light_fill(opaque, light, x - 1, y, z, w, 0);
   light_fill(opaque, light, x + 1, y, z, w, 0);
   light_fill(opaque, light, x, y - 1, z, w, 0);
@@ -682,7 +683,7 @@ void compute_chunk(WorkerItem* item) {
         // END TODO
         opaque[XYZ(x, y, z)] = !is_transparent(w);
         if (opaque[XYZ(x, y, z)]) {
-          highest[XZ(x, z)] = MAX_NUMBER(highest[XZ(x, z)], y);
+          highest[XZ(x, z)] = (char)MAX_NUMBER(highest[XZ(x, z)], y);
         }
       }
     }
@@ -788,9 +789,9 @@ void compute_chunk(WorkerItem* item) {
           lights[index] = light[XYZ(x + dx, y + dy, z + dz)];
           shades[index] = 0;
           if (y + dy <= highest[XZ(x + dx, z + dz)]) {
-            for (int oy = 0; oy < 8; oy++) {
-              if (opaque[XYZ(x + dx, y + dy + oy, z + dz)]) {
-                shades[index] = 1.0 - oy * 0.125;
+            for (int above = 0; above < 8; above++) {
+              if (opaque[XYZ(x + dx, y + dy + above, z + dz)]) {
+                shades[index] = 1.0 - above * 0.125;
                 break;
               }
             }
@@ -800,9 +801,7 @@ void compute_chunk(WorkerItem* item) {
       }
     }
     float ambient_occlusion[6][4];
-    // TODO -- this shadows the other light variable.  should
-    // it be renamed?
-    float light[6][4];
+    float face_light[6][4];
     // ambient occlusion
     {
       static const int lookup3[6][4][3] = {
@@ -823,24 +822,24 @@ void compute_chunk(WorkerItem* item) {
           {{0, 3, 9, 12}, {3, 6, 12, 15}, {9, 12, 18, 21}, {12, 15, 21, 24}},
           {{2, 5, 11, 14}, {5, 8, 14, 17}, {11, 14, 20, 23}, {14, 17, 23, 26}}};
       static const float curve[4] = {0.0, 0.25, 0.5, 0.75};
-      for (int i = 0; i < 6; i++) {
+      for (int face = 0; face < 6; face++) {
         for (int j = 0; j < 4; j++) {
-          const int corner = neighbors[lookup3[i][j][0]],
-                    side1 = neighbors[lookup3[i][j][1]],
-                    side2 = neighbors[lookup3[i][j][2]],
+          const int corner = neighbors[lookup3[face][j][0]],
+                    side1 = neighbors[lookup3[face][j][1]],
+                    side2 = neighbors[lookup3[face][j][2]],
                     value = side1 && side2 ? 3 : corner + side1 + side2;
           float shade_sum = 0, light_sum = 0;
           const int is_light = lights[13] == 15;
           for (int k = 0; k < 4; k++) {
-            shade_sum += shades[lookup4[i][j][k]];
-            light_sum += lights[lookup4[i][j][k]];
+            shade_sum += shades[lookup4[face][j][k]];
+            light_sum += lights[lookup4[face][j][k]];
           }
           if (is_light) {
             light_sum = 15 * 4 * 10;
           }
-          const float total = curve[value] + shade_sum / 4.0;
-          ambient_occlusion[i][j] = MIN_NUMBER(total, 1.0);
-          light[i][j] = light_sum / 15.0 / 4.0;
+          const float occlusion = curve[value] + shade_sum / 4.0;
+          ambient_occlusion[face][j] = MIN_NUMBER(occlusion, 1.0);
+          face_light[face][j] = light_sum / 15.0 / 4.0;
         }
       }
     }
@@ -850,7 +849,7 @@ void compute_chunk(WorkerItem* item) {
         for (int b = 0; b < 4; b++) {
           min_ambient_occlusion =
               MIN_NUMBER(min_ambient_occlusion, ambient_occlusion[a][b]);
-          max_light = MAX_NUMBER(max_light, light[a][b]);
+          max_light = MAX_NUMBER(max_light, face_light[a][b]);
         }
       }
       float rotation = simplex2(ex, ez, 4, 0.5, 2) * 360;
@@ -866,7 +865,7 @@ void compute_chunk(WorkerItem* item) {
     } else {
       make_cube(data + offset,
                 ambient_occlusion,
-                light,
+                face_light,
                 f1,
                 f2,
                 f3,
@@ -906,15 +905,15 @@ void generate_chunk(Chunk* const chunk, const WorkerItem* const item) {
 
   // first pass - count characters
   int maxFaces = 0;
-  for (int i = 0; i < signs->size; i++) {
+  for (unsigned int i = 0; i < signs->size; i++) {
     const Sign* const e = signs->data + i;
-    maxFaces += strlen(e->text);
+    maxFaces += (int)strlen(e->text);
   }
 
   // second pass - generate geometry
   float* const data = malloc_faces(5, maxFaces);
   int faces = 0;
-  for (int i = 0; i < signs->size; i++) {
+  for (int i = 0; i < (int)signs->size; i++) {
     const Sign* const e = signs->data + i;
     faces +=
         _gen_sign_buffer(data + faces * 30, e->x, e->y, e->z, e->face, e->text);
@@ -1887,14 +1886,14 @@ void parse_command(const char* buffer, int forward) {
   int server_port = DEFAULT_PORT;
   char filename[MAX_PATH_LENGTH];
   int radius, count, xc, yc, zc;
-  if (sscanf(buffer, "/identity %128s %128s", username, token) == 2) {
+  if (sscanf(buffer, "/identity %127s %127s", username, token) == 2) {
     db_auth_set(username, token);
     add_message("Successfully imported identity token!");
     login();
   } else if (strcmp(buffer, "/logout") == 0) {
     db_auth_select_none();
     login();
-  } else if (sscanf(buffer, "/login %128s", username) == 1) {
+  } else if (sscanf(buffer, "/login %127s", username) == 1) {
     if (db_auth_select(username)) {
       login();
     } else {
@@ -1906,15 +1905,20 @@ void parse_command(const char* buffer, int forward) {
     g->mode = MODE_ONLINE;
     strncpy(g->server_addr, server_addr, MAX_ADDR_LENGTH);
     g->server_port = server_port;
-    snprintf(g->db_path,
-             MAX_PATH_LENGTH,
-             "cache.%s.%d.db",
-             g->server_addr,
-             g->server_port);
+    if (snprintf(g->db_path,
+                 MAX_PATH_LENGTH,
+                 "cache.%s.%d.db",
+                 g->server_addr,
+                 g->server_port) >= MAX_PATH_LENGTH) {
+      fprintf(stderr, "database path truncated to %s\n", g->db_path);
+    }
   } else if (sscanf(buffer, "/offline %128s", filename) == 1) {
     g->mode_changed = 1;
     g->mode = MODE_OFFLINE;
-    snprintf(g->db_path, MAX_PATH_LENGTH, "%s.db", filename);
+    if (snprintf(g->db_path, MAX_PATH_LENGTH, "%s.db", filename) >=
+        MAX_PATH_LENGTH) {
+      fprintf(stderr, "database path truncated to %s\n", g->db_path);
+    }
   } else if (strcmp(buffer, "/offline") == 0) {
     g->mode_changed = 1;
     g->mode = MODE_OFFLINE;
@@ -2055,13 +2059,14 @@ void on_middle_click(void) {
 }
 
 void on_key(GLFWwindow* window, int key, int scancode, int action, int mods) {
+  (void)scancode;  // fixed by the GLFW key-callback signature
   const int control = mods & (GLFW_MOD_CONTROL | GLFW_MOD_SUPER);
   if (action == GLFW_RELEASE) {
     return;
   }
   if (key == GLFW_KEY_BACKSPACE) {
     if (g->typing) {
-      int n = strlen(g->typing_buffer);
+      int n = (int)strlen(g->typing_buffer);
       if (n > 0) {
         g->typing_buffer[n - 1] = '\0';
       }
@@ -2084,7 +2089,7 @@ void on_key(GLFWwindow* window, int key, int scancode, int action, int mods) {
   if (key == GLFW_KEY_ENTER) {
     if (g->typing) {
       if (mods & GLFW_MOD_SHIFT) {
-        int n = strlen(g->typing_buffer);
+        int n = (int)strlen(g->typing_buffer);
         if (n < MAX_TEXT_LENGTH - 1) {
           g->typing_buffer[n] = '\r';
           g->typing_buffer[n + 1] = '\0';
@@ -2151,6 +2156,7 @@ void on_key(GLFWwindow* window, int key, int scancode, int action, int mods) {
 }
 
 void on_char(GLFWwindow* window, unsigned int u) {
+  (void)window;  // fixed by the GLFW char-callback signature
   if (g->suppress_char) {
     g->suppress_char = 0;
     return;
@@ -2158,7 +2164,7 @@ void on_char(GLFWwindow* window, unsigned int u) {
   if (g->typing) {
     if (u >= 32 && u < 128) {
       char c = (char)u;
-      int n = strlen(g->typing_buffer);
+      int n = (int)strlen(g->typing_buffer);
       if (n < MAX_TEXT_LENGTH - 1) {
         g->typing_buffer[n] = c;
         g->typing_buffer[n + 1] = '\0';
@@ -2183,6 +2189,9 @@ void on_char(GLFWwindow* window, unsigned int u) {
 }
 
 void on_scroll(GLFWwindow* window, double xdelta, double ydelta) {
+  // window and xdelta are fixed by the GLFW scroll-callback signature.
+  (void)window;
+  (void)xdelta;
   static double ypos = 0;
   ypos += ydelta;
   if (ypos < -SCROLL_THRESHOLD) {
@@ -2393,25 +2402,25 @@ void handle_movement(double dt) {
               py = positionAndOrientation->y - ny,
               pz = positionAndOrientation->z - nz, pad = 0.25;
         const int height = 2;
-        for (int dy = 0; dy < height; dy++) {
-          if (px < -pad && is_obstacle(map_get(map, nx - 1, ny - dy, nz))) {
+        for (int level = 0; level < height; level++) {
+          if (px < -pad && is_obstacle(map_get(map, nx - 1, ny - level, nz))) {
             positionAndOrientation->x = nx - pad;
           }
-          if (px > pad && is_obstacle(map_get(map, nx + 1, ny - dy, nz))) {
+          if (px > pad && is_obstacle(map_get(map, nx + 1, ny - level, nz))) {
             positionAndOrientation->x = nx + pad;
           }
-          if (py < -pad && is_obstacle(map_get(map, nx, ny - dy - 1, nz))) {
+          if (py < -pad && is_obstacle(map_get(map, nx, ny - level - 1, nz))) {
             positionAndOrientation->y = ny - pad;
             collide = 1;
           }
-          if (py > pad && is_obstacle(map_get(map, nx, ny - dy + 1, nz))) {
+          if (py > pad && is_obstacle(map_get(map, nx, ny - level + 1, nz))) {
             positionAndOrientation->y = ny + pad;
             collide = 1;
           }
-          if (pz < -pad && is_obstacle(map_get(map, nx, ny - dy, nz - 1))) {
+          if (pz < -pad && is_obstacle(map_get(map, nx, ny - level, nz - 1))) {
             positionAndOrientation->z = nz - pad;
           }
-          if (pz > pad && is_obstacle(map_get(map, nx, ny - dy, nz + 1))) {
+          if (pz > pad && is_obstacle(map_get(map, nx, ny - level, nz + 1))) {
             positionAndOrientation->z = nz + pad;
           }
         }
@@ -2523,22 +2532,29 @@ void parse_buffer(char* buffer) {
       const char* const text = line + 2;
       add_message(text);
     }
-    char format[64];
-    snprintf(format, sizeof(format), "N,%%d,%%%ds", MAX_NAME_LENGTH - 1);
+    // Each scan width is one byte short of its buffer, for the NUL.
+    _Static_assert(MAX_NAME_LENGTH == 32,
+                   "the N, format scans at most 31 bytes");
     char name[MAX_NAME_LENGTH];
-    if (sscanf(line, format, &pid, name) == 2) {
+    if (sscanf(line, "N,%d,%31s", &pid, name) == 2) {
       Player* const player = find_player(pid);
       if (player) {
         strncpy(player->name, name, MAX_NAME_LENGTH);
       }
     }
-    snprintf(format,
-             sizeof(format),
-             "S,%%d,%%d,%%d,%%d,%%d,%%d,%%%d[^\n]",
-             MAX_SIGN_LENGTH - 1);
+    _Static_assert(MAX_SIGN_LENGTH == 64,
+                   "the S, format scans at most 63 bytes");
     int face;
     char text[MAX_SIGN_LENGTH] = {0};
-    if (sscanf(line, format, &bp, &bq, &bx, &by, &bz, &face, text) >= 6) {
+    if (sscanf(line,
+               "S,%d,%d,%d,%d,%d,%d,%63[^\n]",
+               &bp,
+               &bq,
+               &bx,
+               &by,
+               &bz,
+               &face,
+               text) >= 6) {
       _set_sign(bp, bq, bx, by, bz, face, text, 0);
     }
     line = tokenize(NULL, "\n", &key);
@@ -2567,7 +2583,7 @@ void reset_model(void) {
 int initialize_craft(int argc, char** argv) {
   // INITIALIZATION //
   curl_global_init(CURL_GLOBAL_DEFAULT);
-  srand(time(NULL));
+  srand((unsigned int)time(NULL));
   rand();
   // WINDOW INITIALIZATION //
   if (!glfwInit()) {
@@ -2642,11 +2658,13 @@ int initialize_craft(int argc, char** argv) {
       g->mode = MODE_ONLINE;
       strncpy(g->server_addr, argv[1], MAX_ADDR_LENGTH);
       g->server_port = argc == 3 ? atoi(argv[2]) : DEFAULT_PORT;
-      snprintf(g->db_path,
-               MAX_PATH_LENGTH,
-               "cache.%s.%d.db",
-               g->server_addr,
-               g->server_port);
+      if (snprintf(g->db_path,
+                   MAX_PATH_LENGTH,
+                   "cache.%s.%d.db",
+                   g->server_addr,
+                   g->server_port) >= MAX_PATH_LENGTH) {
+        fprintf(stderr, "database path truncated to %s\n", g->db_path);
+      }
     } else {
       g->mode = MODE_OFFLINE;
       snprintf(g->db_path, MAX_PATH_LENGTH, "%s", DB_PATH);
