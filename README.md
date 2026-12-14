@@ -99,7 +99,7 @@ Pick **exactly one** renderer. CMake compiles only the selected backend's source
 | CMake option | Default | Effect |
 | -- | -- | -- |
 | `ENABLE_OPENGL_CORE_PROFILE_RENDERER` | `ON` | OpenGL 3.3+ core-profile renderer (complete) |
-| `ENABLE_VULKAN_RENDERER` | `OFF` | Vulkan renderer (**work in progress** — see `TODO.md`) |
+| `ENABLE_VULKAN_RENDERER` | `OFF` | Vulkan renderer (**work in progress** — see `tasks/vulkan-renderer.md`) |
 | `ENABLE_PYTHON` | `OFF` | build the bundled Python (Win/macOS) |
 | `ENABLE_ONLY_RENDER_ONE_CHUNK` | `OFF` | debug: render a single chunk, to visualize a chunk |
 | `ENABLE_NO_THREADS` | `OFF` | single-threaded chunk generation (old-hardware FPS) |

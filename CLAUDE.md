@@ -46,6 +46,9 @@ CMake).
   mipmapped: verdict is "not a drop-in" (atlas bleed + color-key transparency both fight
   it); the clean fix is a texture array + real alpha. Read before touching texture
   filtering.
+- **`tasks/reference/adding-a-graphics-backend.md`** — what a new renderer (Vulkan,
+  Metal, Direct3D) must provide: the `#ifdef` seam in `main.c`, the draw paths, build
+  wiring, platform constraints. Read before touching a backend.
 - **`tasks/reference/opengl-draw-overhead-and-azdo.md`** — the chunk draw path costs
   (~2,400 draws/frame; the VAO is already hoisted) and the AZDO ladder (hoist the VAO →
   persistent-mapped streaming → multi-draw- indirect). Read before touching the render
@@ -69,7 +72,6 @@ Craft/
 ├── shaders/              # GLSL: block/line/sky/text × vertex/fragment
 ├── textures/             # PNG atlases: texture, font, sign, sky
 ├── server.py world.py builder.py   # Python multiplayer server + tooling
-├── TODO.md               # Vulkan/Metal backend roadmap
 └── tasks/                # task docs (the convention below)
 ```
 
@@ -95,7 +97,7 @@ Craft/
 | -- | -- |
 | `main.c` (~2900 lines) | the whole game (see below) |
 | `gl_render.{c,h}` | OpenGL 3.3 core-profile backend (`gl_*` API) |
-| `vulkan_render.{c,h}` | Vulkan backend (`vulkan_*` API) — **WIP, see TODO.md** |
+| `vulkan_render.{c,h}` | Vulkan backend (`vulkan_*` API) — **WIP, see `tasks/vulkan-renderer.md`** |
 | `gui.cpp` / `gui.h` | Dear ImGui lifecycle (C-callable via `BEGIN/END_C_DECL`) |
 | `gui-gl.cpp` / `gui-vulkan.cpp` | ImGui platform/renderer backend glue |
 | `client.c` | multiplayer client: socket send/recv, line protocol |
@@ -207,8 +209,10 @@ upstream.
 
 Keep this list honest — remove items when fixed (don't annotate them "done").
 
-- **Vulkan backend is incomplete** — scaffolded only; `TODO.md` is the roadmap (open a
-  window → sky → blocks → parity with the GL event loop). Metal is not started.
+- **Vulkan backend is incomplete** — `tasks/vulkan-renderer.md` is the roadmap (open a
+  window → sky → blocks → parity with the GL event loop); adding any backend is
+  described in `tasks/reference/adding-a-graphics-backend.md`. Metal and Direct3D are
+  investigation tasks only.
 - **The game binary has no headless mode.** Nothing exercises `main.c` / the render /
   input / networking code without a display+GPU. The GL-free core
   (`world/map/ring/db/cube/item/matrix/sign` + the pure `util` helpers) *is* now
@@ -239,9 +243,7 @@ the Linux dev build (`tasks/archive/2026/10/17/retire-cmake.md`, the archived de
 record). **Done 2026-12-14:** the behavior-preserving C sweep — the `src/` `-Werror`
 gate, checked allocation, the gnu23 Meson pin
 (`tasks/archive/2026/12/14/modernize-c-like-gltron.md`). The server half stays
-`server-dockerfile.md`
-
-- `revive-python-server.md`.
+`server-dockerfile.md` plus `revive-python-server.md`.
 
 Completed work is in `tasks/archive/`; e.g. the ASan + UBSan(trap) sanitizer gate
 (`tasks/archive/2026/08/03/add-sanitizer-gate.md` — also summarised under Status above).

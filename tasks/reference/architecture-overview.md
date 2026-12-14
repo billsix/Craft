@@ -246,8 +246,8 @@ the clang-format pre-commit hook.
   `vk*` calls. The signatures mirror the GL API (interface defined) but nothing is
   implemented — treat a Vulkan backend as **greenfield**. The only real Vulkan code is
   ImGui's own device/swapchain bring-up in `gui-vulkan.cpp` (reusable as reference).
-  *(This refines the `graphics-backends-vulkan-metal-d3d.md` task's "already scaffolded"
-  — scaffolded at the build/signature level only.)*
+  *(Scaffolded at the build/signature level only; `tasks/vulkan-renderer.md` is the
+  implementation task.)*
 - **Online auth is dead** — the remote URL (`auth.c:45`) is upstream's, not this fork's;
   cached tokens in `auth.identity_token` are inert without it. Multiplayer as shipped
   therefore can't authenticate.
@@ -301,9 +301,9 @@ doc. Facts they carried that were not already captured above:
 
 - Repo `CLAUDE.md` — the lean high-level map + honest known-issues list (this doc is its
   deep companion).
-- Subsystem tasks this informs: `tasks/graphics-backends-vulkan-metal-d3d.md` (the
-  Vulkan-is-greenfield finding), `tasks/mipmapping-investigation.md` (no mipmaps,
-  `GL_NEAREST` atlas), `tasks/revive-python- server.md` (the exact Py2-isms),
+- Subsystem tasks this informs: `tasks/vulkan-renderer.md` (the Vulkan-is-greenfield
+  finding), `tasks/mipmapping-investigation.md` (no mipmaps, `GL_NEAREST` atlas),
+  `tasks/revive-python- server.md` (the exact Py2-isms),
   `tasks/const-correctness-sweep.md` / `tasks/rename-generic-variables.md` (`cube.c` is
   the terse hotspot; const is already partial),
   `tasks/zero-overhead-opengl-investigation.md` (per-call VAO churn in
