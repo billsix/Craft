@@ -20,7 +20,7 @@ status=0
 
 dnf upgrade -y || status=1
 
-dnf install -y --skip-unavailable \
+dnf install -y \
               clang \
               clang-tools-extra \
               cppcheck \

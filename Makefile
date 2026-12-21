@@ -27,7 +27,9 @@ endif
 # tasks/reference/nested-podman-design.md.
 PODMAN_RUN_FLAGS ?= $(if $(filter 1,$(NESTED_PODMAN)),--cgroups=disabled)
 
-FILES_TO_MOUNT = -v $(shell pwd):/craft/:Z \
+# In-container repo mount path.
+REPO_MOUNT = /craft
+FILES_TO_MOUNT = -v $(shell pwd):$(REPO_MOUNT)/:Z \
                  -v ./entrypoint/shell.sh:/usr/local/bin/shell.sh:Z \
                  -v ./entrypoint/format.sh:/usr/local/bin/format.sh:Z \
                  -v ./entrypoint/lint.sh:/usr/local/bin/lint.sh:Z \
@@ -49,7 +51,7 @@ SHELL_RUN_FLAGS = --entrypoint /bin/bash \
 	$(ELPA_MOUNT) \
 	$(USE_X) \
 	$(WAYLAND_FLAGS_FOR_CONTAINER)
-SHELL_EXEC_ARGS = -c 'cd /craft && $(if $(CMD),$(CMD),exec bash $(SCRIPT))'
+SHELL_EXEC_ARGS = -c 'cd $(REPO_MOUNT) && $(if $(CMD),$(CMD),exec bash $(SCRIPT))'
 
 
 .PHONY: all
