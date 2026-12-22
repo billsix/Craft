@@ -25,7 +25,9 @@ endif
 # byte-identical behavior -- on a normal host. On `run` lines only, never `build`
 # (podman build rejects --cgroups). Convention: runClaudeInContainer
 # tasks/reference/nested-podman-design.md.
-PODMAN_RUN_FLAGS ?= $(if $(filter 1,$(NESTED_PODMAN)),--cgroups=disabled)
+# Only where the cgroup tree is read-only (an older host stack); elsewhere a nested run keeps
+# its cgroup, so --memory, --cpus, --pids-limit and podman stats work.
+PODMAN_RUN_FLAGS ?= $(if $(filter 1,$(NESTED_PODMAN)),$(if $(shell test -w /sys/fs/cgroup/cgroup.subtree_control || echo ro),--cgroups=disabled))
 
 # In-container repo mount path.
 REPO_MOUNT = /craft
