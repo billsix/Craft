@@ -13,12 +13,12 @@ and no general test suite** — keep that in mind for anything that wants to "ju
 (CI, screenshots). The GL-free core *is* covered by a sanitizer smoke harness
 (`tests/smoke.c`).
 
-This project **is** on the maintainer's Fedora-44 + Podman container template as of
+This project **is** on the maintainer's Fedora-45 + Podman container template as of
 2026-10-17 (`Dockerfile`, `Makefile`, `entrypoint/`), same shape as gltron and
-`/foo/opt/billsEmacsConfigs/c`. The Linux dev build is **Meson** (`meson.build`), built
-in-image and re-runnable from the mounted tree via `make build`. **CMake stays** as the
-cross-platform build (Meson here is Linux-only): `CMakeLists.txt` + `src/config.h.in` +
-the `.bat` files carry Windows/macOS. See
+github.com/billsix/billsEmacsConfigs `c/`. The Linux dev build is **Meson**
+(`meson.build`), built in-image and re-runnable from the mounted tree via `make build`.
+**CMake stays** as the cross-platform build (Meson here is Linux-only): `CMakeLists.txt`
+\+ `src/config.h.in` + the `.bat` files carry Windows/macOS. See
 `tasks/archive/2026/10/17/add-container-template.md` (done) and
 `tasks/archive/2026/10/17/retire-cmake.md` (the decision: keep both — do not retire
 CMake).
@@ -63,7 +63,7 @@ Craft/
 ├── CMakeLists.txt        # cross-platform build (CMake ≥ 4.0); carries Windows/macOS
 ├── Makefile              # container contract (make image/build/shell/run/format/lint/…)
 │                         #   + host CMake targets (make debug/release/sanitize/clean)
-├── Dockerfile            # Fedora 44; builds the Meson client in-image
+├── Dockerfile            # Fedora 45; builds the Meson client in-image
 ├── entrypoint/           # install/shell/format/lint/build scripts + vendored .emacs.d
 ├── buildDebug.bat        # Windows (VS) equivalents
 ├── buildRelease.bat
