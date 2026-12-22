@@ -70,6 +70,8 @@ def rename_contract(text: str) -> str:
     Returns:
         The contents with the contract calls and definitions renamed.
     """
+    # A call or definition of a contract function, e.g. "gl_render_sky(": group 1 is the
+    # name after "gl_" (one of CONTRACT); it becomes "gfx_" plus the name.
     pattern: re.Pattern[str] = re.compile(
         r"\bgl_(" + "|".join(CONTRACT) + r")\(",
     )
@@ -94,6 +96,8 @@ def edit_main(text: str) -> str:
         "    gl_initiliaze_textures();\n",
         "    if (-1 == gfx_init()) {\n      return -1;\n    }\n",
     )
+    # One "#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER" block with no nested "#" line,
+    # through its "#endif": group 1 is the body, which replaces the whole block.
     guarded: re.Pattern[str] = re.compile(
         r"^#ifdef ENABLE_OPENGL_CORE_PROFILE_RENDERER\n"
         r"((?:(?!#)[^\n]*\n)*?)"
@@ -103,11 +107,13 @@ def edit_main(text: str) -> str:
 
     def unguard(match: re.Match[str]) -> str:
         body: str = match.group(1)
+        # The body calls a gl_ or gfx_ function, e.g. "gfx_init(".
         assert re.search(r"\bg(l|fx)_\w+\(", body), body
         return body
 
     text = guarded.sub(unguard, text)
     text = rename_contract(text)
+    # The GLuint type, as a whole word, becomes uint32_t.
     text = re.sub(r"\bGLuint\b", "uint32_t", text)
     text = replace_once(
         text,
@@ -183,6 +189,8 @@ def edit_gl_render(text: str) -> str:
         "void gl_initiliaze_global_state(",
         "void gl_initiliaze_textures(",
     ]:
+        # The helper's definition at the start of a line (escaped, so matched literally)
+        # gets "static " in front of it.
         text = re.sub(
             "^" + re.escape(helper),
             "static " + helper,

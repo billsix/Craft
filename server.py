@@ -202,6 +202,12 @@ class Model(object):
             SIGN: self.on_sign,
             VERSION: self.on_version,
         }
+        # Chat commands, each matched against the whole message:
+        # "/spawn" and "/list" (no argument);
+        # "/nick" or "/nick NAME" (group 1 the name: no comma or space);
+        # "/goto" or "/goto PLAYER" (group 1 the player);
+        # "/pq P, Q" or "/pq P Q", signed integers (groups 1 and 2 the chunk p and q);
+        # "/help" or "/help TOPIC" (group 1 the topic).
         self.patterns = [
             (re.compile(r'^/nick(?:\s+([^,\s]+))?$'), self.on_nick),
             (re.compile(r'^/spawn$'), self.on_spawn),
