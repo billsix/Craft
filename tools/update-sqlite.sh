@@ -21,6 +21,8 @@ if [ -n "$YEAR" ]; then
     rel="$YEAR/sqlite-amalgamation-$num.zip"
 else
     # No year given: find it on the download page (works only for the CURRENT release).
+    # The page links each release as "YYYY/sqlite-amalgamation-NUM.zip", e.g.
+    # "2025/sqlite-amalgamation-3500400.zip"; keep the first link for this NUM.
     rel="$(curl -fsSL https://sqlite.org/download.html \
            | grep -oE '[0-9]{4}/sqlite-amalgamation-'"$num"'\.zip' | head -1)"
     [ -n "$rel" ] || { echo "sqlite $REF (amalgamation-$num) not on download.html -- it only lists the current release; pass the release year: update-sqlite.sh $REF <year>"; exit 1; }

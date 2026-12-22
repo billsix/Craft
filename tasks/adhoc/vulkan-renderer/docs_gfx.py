@@ -21,6 +21,8 @@ def replace(relative: str, old: str, new: str) -> None:
 
 
 # Contract functions keep their GL bodies in gl_render.c under gfx_ names.
+# A doc mention of one of the contract functions in backticks, e.g. "`gl_render_sky`":
+# group 1 is the name after "gl_".
 renamed: re.Pattern[str] = re.compile(
     r"`gl_(gen_buffer|gen_faces|render_chunk|setup_render_chunks|"
     r"setup_render_signs|render_signs|render_sign|setup_render_players|"

@@ -50,11 +50,14 @@ for old, new in [
 ]:
     assert text.count(old) == 1, old
     text = text.replace(old, new)
+# Backticked render-contract names, e.g. "`gl_render_signs`", "`gl_setup_render_chunks`"
+# or "`gl_draw_lines`", become "`gfx_...`" (group 1 is the name after "gl_").
 text = re.sub(
     r"`gl_((?:setup_)?render_\w+|draw_lines)`",
     r"`gfx_\1`",
     text,
 )
+# Lists every backticked "gl_" name left, e.g. "`gl_load_program", to check the result.
 print(re.findall(r"`gl_\w+", text))
 path.write_text(text)
 print("done")
