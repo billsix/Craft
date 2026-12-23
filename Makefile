@@ -42,9 +42,15 @@ FILES_TO_MOUNT = -v $(shell pwd):$(REPO_MOUNT)/:Z \
 USE_X = -e DISPLAY=$(DISPLAY) \
 	-v /tmp/.X11-unix:/tmp/.X11-unix \
 	--security-opt label=type:container_runtime_t
-WAYLAND_FLAGS_FOR_CONTAINER = -e "WAYLAND_DISPLAY=${WAYLAND_DISPLAY}" \
-                              -e "XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR}" \
-                              -v "${XDG_RUNTIME_DIR}:${XDG_RUNTIME_DIR}"
+# The host's Wayland socket, by itself, in a runtime directory of the container's own.  Never
+# the host's whole XDG_RUNTIME_DIR: it also holds the ssh and gpg agents' sockets.  realpath
+# follows WSL's link into /mnt/wslg, and is empty when there is no socket; programs then use X11.
+CONTAINER_RUNTIME_DIR := /run/user/0
+host_socket = $(if $(and $(XDG_RUNTIME_DIR),$(1)),$(realpath $(XDG_RUNTIME_DIR)/$(1)))
+WAYLAND_SOCKET := $(call host_socket,$(WAYLAND_DISPLAY))
+WAYLAND_FLAGS_FOR_CONTAINER = -e XDG_RUNTIME_DIR=$(CONTAINER_RUNTIME_DIR) \
+	--tmpfs $(CONTAINER_RUNTIME_DIR):rw,mode=0700 \
+	$(if $(WAYLAND_SOCKET),-e WAYLAND_DISPLAY=wayland-0 -v $(WAYLAND_SOCKET):$(CONTAINER_RUNTIME_DIR)/wayland-0)
 
 # shell / shell-exec share ONE run invocation (defined once so the two can never
 # drift). shell is interactive; shell-exec runs a script/command with no TTY.
